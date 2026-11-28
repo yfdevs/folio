@@ -1,5 +1,5 @@
 import { parseFormulaAst, parseA1Token, parseColToken, type FormulaAst } from "@zseven-w/sheet-sdk";
-import type { SheetSnapshot, SheetWorksheet, SheetMerge } from "@folio/ui/types";
+import type { SheetSnapshot, SheetWorksheet, SheetMerge } from "@folio/core/sheet";
 
 export type AxisChange = {
   axis: "row" | "col";

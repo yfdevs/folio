@@ -1,16 +1,22 @@
+import { createApp } from "../apps/server/src/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import * as Y from "yjs";
-import { createFolioClient, FolioApiError } from "../packages/client/src/index";
-import { createWorkspaceApi } from "../apps/server/src/workspace-api";
+import {
+  createClient,
+  ClientApiError,
+  createFolioClient,
+  FolioApiError,
+} from "../packages/client/src/index";
+import { createWorkspaceApi } from "../apps/server/src/workspace/api";
 
 test("Folio client sends branded headers and exposes its named API error", async () => {
   let received: Headers | undefined;
   let fail = false;
-  const api = createFolioClient({
+  const api = createClient({
     baseUrl: "http://localhost",
     room: "folio",
     userId: 42,
@@ -28,14 +34,14 @@ test("Folio client sends branded headers and exposes its named API error", async
   fail = true;
   await assert.rejects(
     api.getWorkbook(),
-    (error) => error instanceof FolioApiError && error.status === 400,
+    (error) => error instanceof ClientApiError && error.status === 400,
   );
 });
 
 test("Folio headers and previous clients preserve the identity recorded by the server", async () => {
   const doc = new Y.Doc();
   const bridge = createWorkspaceApi(() => ({ doc }));
-  const server = createServer((req, res) => void bridge.handle(req, res));
+  const server = createServer(createApp({ projectRoot: process.cwd(), workspace: bridge }));
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -64,4 +70,9 @@ test("Folio headers and previous clients preserve the identity recorded by the s
     await new Promise<void>((resolve) => server.close(() => resolve()));
     doc.destroy();
   }
+});
+
+test("previous public client names remain aliases of the neutral API", () => {
+  assert.equal(createFolioClient, createClient);
+  assert.equal(FolioApiError, ClientApiError);
 });

@@ -1,3 +1,5 @@
+import { formButton, secondaryButton } from "../components/ui/control-styles";
+import { ViewState } from "../components/ui/view-state";
 import { Database, FileSpreadsheet, FileText, Presentation, ClipboardList, Network as BoardIcon } from "../components/icons";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -343,8 +345,8 @@ export function DocumentReferenceGraph({
         <input ref={searchRef} value={input} onChange={(event) => { setInput(event.target.value); setSearchFocused(true); }} onFocus={() => { if (pendingClick.current) { clearTimeout(pendingClick.current); pendingClick.current = null; } setSearchFocused(true); }} onKeyDown={(event) => { if (event.nativeEvent.isComposing || event.keyCode === 229) return; if (event.key === "ArrowDown" && results?.docs.length) { event.preventDefault(); document.getElementById(searchListId)?.querySelector<HTMLButtonElement>("button")?.focus(); } else if (event.key === "Enter" && results?.docs.length) { event.preventDefault(); centerOn(results.docs[0]); } }} maxLength={100} disabled={!enabled} role="combobox" aria-autocomplete="list" aria-controls={searchFocused && !!input.trim() ? searchListId : undefined} aria-label={("搜索文档关系图")} aria-expanded={searchFocused && !!input.trim()} placeholder={("搜索文档、表格、多维表或幻灯片")} className="h-9 w-full rounded-md border border-[#DEE0E3] bg-white pl-9 pr-8 text-base outline-none focus:border-[#3370FF] sm:text-[14px]"/>
         {input && <button type="button" aria-label={("清除搜索")} onClick={() => { setInput(""); searchRef.current?.focus(); }} className="absolute right-2 top-1.5 grid size-6 place-items-center rounded text-[#8F959E] hover:bg-[#F2F3F5]"><X size={14}/></button>}
         {searchFocused && !!input.trim() && <div id={searchListId} role="listbox" aria-label={("文档搜索结果")} onKeyDown={(event) => { if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return; event.preventDefault(); const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="option"]')], index = items.indexOf(document.activeElement as HTMLButtonElement); if (items.length) items[(index + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus(); }} className="absolute inset-x-0 top-10 max-h-64 overflow-auto rounded-md border border-[#DEE0E3] bg-white py-1 text-[13px] shadow-[0_6px_20px_rgba(31,35,41,0.14)]">
-          {(search.isFetching || input.trim() !== debounced) && <p className="px-3 py-2 text-[#8F959E]">{("正在搜索…")}</p>}{search.isError && input.trim() === debounced && <p role="alert" className="px-3 py-2 text-[#8F959E]">{("搜索未完成，请修改关键词重试。")}</p>}
-          {results && results.docs.length === 0 && <p className="px-3 py-2 text-[#8F959E]">{("没有找到文档")}</p>}
+          {(search.isFetching || input.trim() !== debounced) && <ViewState variant="loading" layout="inline" title="正在搜索…" />}{search.isError && input.trim() === debounced && <ViewState variant="error" layout="inline" title="搜索未完成" description="搜索未完成，请修改关键词重试。" />}
+          {results && results.docs.length === 0 && <ViewState variant="empty" layout="inline" title="没有找到文档" />}
           {results?.docs.map((doc) => {
             const kmeta = referenceKindMeta(doc.kind, doc.docType);
             return (
@@ -371,9 +373,9 @@ export function DocumentReferenceGraph({
       pan.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, left: el.scrollLeft, top: el.scrollTop };
       el.setPointerCapture(event.pointerId); setPanning(true); event.preventDefault();
     }} onPointerMove={(event) => { const active = pan.current; if (active?.pointer === event.pointerId) { event.currentTarget.scrollLeft = active.left - (event.clientX - active.x); event.currentTarget.scrollTop = active.top - (event.clientY - active.y); } }} onPointerUp={(event) => { if (pan.current?.pointer === event.pointerId) { pan.current = null; setPanning(false); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); } }} onPointerCancel={() => { pan.current = null; setPanning(false); }}>
-      {!enabled && <p className="absolute inset-0 grid place-items-center text-[13px] text-[#8F959E]">{("正在确认文档权限…")}</p>}
-      {enabled && activeQuery.isFetching && <p role="status" className="absolute inset-0 grid place-items-center text-[13px] text-[#8F959E]">{("正在加载关系图…")}</p>}
-      {enabled && activeQuery.isError && !activeQuery.isFetching && <div role="alert" className="absolute inset-0 grid place-items-center text-center text-[13px] text-[#8F959E]"><div>{("关系图未能加载，文档过多、权限变化或服务暂不可用。")}<div><button type="button" onClick={() => void activeQuery.refetch()} className="mt-2 text-[#3370FF]">{("重试")}</button></div></div></div>}
+      {!enabled && <ViewState variant="loading" layout="overlay" title="正在确认文档权限…" />}
+      {enabled && activeQuery.isFetching && <ViewState variant="loading" layout="overlay" title="正在加载关系图…" />}
+      {enabled && activeQuery.isError && !activeQuery.isFetching && <ViewState variant="error" layout="overlay" title="关系图未能加载" description="关系图未能加载，文档过多、权限变化或服务暂不可用。" action={<button type="button" onClick={() => void activeQuery.refetch()} className={`${formButton} ${secondaryButton}`}>重试</button>} />}
       {dimensions && (
         <div className="grid h-full w-full place-items-center" style={{ minWidth: dimensions.width * zoom, minHeight: dimensions.height * zoom }}>
           <svg ref={svg} width={dimensions.width * zoom} height={dimensions.height * zoom} viewBox={`0 0 ${dimensions.width} ${dimensions.height}`} aria-label={("文档引用关系")} className="block">

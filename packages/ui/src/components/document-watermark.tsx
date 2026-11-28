@@ -158,7 +158,7 @@ function DocumentWatermarkOverlay({
   className,
 }: OverlayProps) {
   const rawId = useId();
-  const patternId = useMemo(() => `jg-wm-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`, [rawId]);
+  const patternId = useMemo(() => `watermark-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`, [rawId]);
 
   const label = useMemo(
     () => formatWatermarkLabel({ policy, userName, userEmail, copyProtected, customText, date }),

@@ -1,3 +1,4 @@
+import { ViewState } from "../components/ui/view-state";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Database, FileSpreadsheet, FileText, Presentation, ClipboardList, Network as BoardIcon, ChevronDown, ChevronRight, Network, RefreshCw, X } from "../components/icons";
@@ -212,10 +213,10 @@ export function DocumentReferencesPanel({ id, userId, title, kind = "doc", docTy
       {onHide && <button type="button" aria-label={("隐藏文档引用")} title={("隐藏")} disabled={hiding} onClick={() => { setHideError(false); setConfirmHide(true); }} className="grid size-7 shrink-0 place-items-center rounded text-[#646A73] hover:bg-[#E9EBEF] disabled:opacity-40 dark:hover:bg-surface"><X size={17}/></button>}
     </div>
     {!synced && <p className="mt-3 text-[12px] text-[#8F959E]">{("文档尚未同步，引用结果以已保存内容为准。")}</p>}
-    {visible && (query.isFetching || query.isPending) && <p role="status" className="py-4 text-[13px] text-[#8F959E]">{("正在加载文档引用…")}</p>}
-    {visible && query.isError && !query.isFetching && <p role="alert" className="py-4 text-[13px] text-[#8F959E]">{("引用查询未完成，文档过多、内容过大或服务暂不可用，可点击刷新重试。")}</p>}
+    {visible && (query.isFetching || query.isPending) && <ViewState variant="loading" layout="inline" title="正在加载文档引用…" />}
+    {visible && query.isError && !query.isFetching && <ViewState variant="error" layout="inline" title="引用查询未完成" description="引用查询未完成，文档过多、内容过大或服务暂不可用，可点击刷新重试。" />}
     {data && <div id={`${tabId}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${tab}`} className="pt-2">
-      {tab === "incoming" && (data.incoming.length === 0 ? <p className="py-3 text-[13px] text-[#8F959E]">{("暂无反向引用")}</p> : data.incoming.map((item) => {
+      {tab === "incoming" && (data.incoming.length === 0 ? <ViewState variant="empty" layout="inline" title="暂无反向引用" /> : data.incoming.map((item) => {
         const itemHref = referenceNodeHref(item);
         const kindInfo = referenceKindMeta(item.kind, item.docType);
         const showKindPill = (item.kind && item.kind !== "doc") || item.docType === "board";
@@ -230,7 +231,7 @@ export function DocumentReferencesPanel({ id, userId, title, kind = "doc", docTy
           {expanded.has(item.id) && <div className="pb-2 pl-12 pr-2">{item.contexts?.map((context) => { const href = referenceContextHref(item, context.block); return <a key={context.block} href={href} onClick={(event) => open(event, href)} className="block truncate rounded px-2 py-1 text-[12px] text-[#646A73] hover:bg-[#E5EDFF] hover:text-[#1456F0] dark:hover:bg-hover">• {context.text || ("查看引用位置")}</a>; })}</div>}
         </div>;
       }))}
-      {tab === "outgoing" && (data.outgoing.length === 0 ? <p className="py-3 text-[13px] text-[#8F959E]">{("暂无本文引用")}</p> : data.outgoing.map((item) => {
+      {tab === "outgoing" && (data.outgoing.length === 0 ? <ViewState variant="empty" layout="inline" title="暂无本文引用" /> : data.outgoing.map((item) => {
         const href = referenceNodeHref(item);
         const kindInfo = referenceKindMeta(item.kind, item.docType);
         const showKindPill = (item.kind && item.kind !== "doc") || item.docType === "board";
@@ -243,6 +244,6 @@ export function DocumentReferencesPanel({ id, userId, title, kind = "doc", docTy
       }))}
     </div>}
     {graphOpen && <DocumentReferenceGraph rootId={id} rootTitle={resolvedTitle} rootKind={kind} rootDocType={docType} userId={userId} enabled={enabled} synced={synced} syncVersion={syncVersion} loadReferences={fetchDocumentReferences} loadGraph={fetchDocumentReferenceGraph} onClose={() => setGraphOpen(false)} />}
-    {confirmHide && onHide && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !hiding) setConfirmHide(false); }}><section ref={confirmRef} role="dialog" aria-modal="true" aria-labelledby="reference-hide-title" className="w-full max-w-[420px] rounded-lg bg-surface p-6 text-foreground shadow-xl"><h2 id="reference-hide-title" className="text-[16px] font-medium">{("隐藏文档引用")}</h2><p className="mt-3 text-[14px] leading-6 text-muted-foreground">{("隐藏后，所有协作者都将看不到文档底部的引用列表。可在文档菜单中重新显示。")}</p>{hideError && <p role="alert" className="mt-3 text-[13px] text-destructive">{("设置未能确认，请检查后重试。")}</p>}<div className="mt-6 flex justify-end gap-2"><button type="button" disabled={hiding} onClick={() => setConfirmHide(false)} className="h-8 rounded-md border px-4 text-[13px] hover:bg-hover disabled:opacity-50">{("取消")}</button><button type="button" disabled={hiding} onClick={() => { void onHide().then((ok) => { if (ok) setConfirmHide(false); else setHideError(true); }).catch(() => setHideError(true)); }} className="h-8 rounded-md bg-[#1456F0] px-4 text-[13px] text-white hover:bg-[#0F4DD6] disabled:opacity-50">{hiding ? ("正在隐藏…") : ("隐藏")}</button></div></section></div>}
+    {confirmHide && onHide && <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !hiding) setConfirmHide(false); }}><section ref={confirmRef} role="dialog" aria-modal="true" aria-labelledby="reference-hide-title" className="w-full max-w-[420px] rounded-lg bg-surface p-6 text-foreground shadow-xl"><h2 id="reference-hide-title" className="text-[16px] font-medium">{("隐藏文档引用")}</h2><p className="mt-3 text-[14px] leading-6 text-muted-foreground">{("隐藏后，所有协作者都将看不到文档底部的引用列表。可在文档菜单中重新显示。")}</p>{hideError && <ViewState variant="error" layout="inline" title="设置未能确认" description="设置未能确认，请检查后重试。" />}<div className="mt-6 flex justify-end gap-2"><button type="button" disabled={hiding} onClick={() => setConfirmHide(false)} className="h-8 rounded-md border px-4 text-[13px] hover:bg-hover disabled:opacity-50">{("取消")}</button><button type="button" disabled={hiding} onClick={() => { void onHide().then((ok) => { if (ok) setConfirmHide(false); else setHideError(true); }).catch(() => setHideError(true)); }} className="h-8 rounded-md bg-[#1456F0] px-4 text-[13px] text-white hover:bg-[#0F4DD6] disabled:opacity-50">{hiding ? ("正在隐藏…") : ("隐藏")}</button></div></section></div>}
   </section>;
 }

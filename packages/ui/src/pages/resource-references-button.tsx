@@ -1,3 +1,4 @@
+import { ViewState } from "../components/ui/view-state";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Network, RefreshCw, X } from "../components/icons";
@@ -142,18 +143,14 @@ export function ResourceReferencesButton({
 
             <div className="flex-1 overflow-auto p-3 text-[13px]">
               {(query.isFetching || query.isPending) && (
-                <p role="status" className="py-6 text-center text-muted-foreground">
-                  {("正在加载引用关系…")}
-                </p>
+                <ViewState variant="loading" layout="panel" title="正在加载引用关系…" />
               )}
               {query.isError && !query.isFetching && (
-                <p role="alert" className="py-6 text-center text-muted-foreground">
-                  {("引用查询未完成，请点击刷新重试。")}
-                </p>
+                <ViewState variant="error" layout="panel" title="引用查询未完成" description="引用查询未完成，请点击刷新重试。" />
               )}
               {data && tab === "incoming" && (
                 data.incoming.length === 0 ? (
-                  <p className="py-6 text-center text-muted-foreground">{("暂无其他资源引用当前内容")}</p>
+                  <ViewState variant="empty" layout="panel" title="暂无其他资源引用当前内容" />
                 ) : (
                   <div className="space-y-1">
                     {data.incoming.map((item) => {
@@ -212,7 +209,7 @@ export function ResourceReferencesButton({
               )}
               {data && tab === "outgoing" && (
                 data.outgoing.length === 0 ? (
-                  <p className="py-6 text-center text-muted-foreground">{("当前内容暂未引用其他资源")}</p>
+                  <ViewState variant="empty" layout="panel" title="当前内容暂未引用其他资源" />
                 ) : (
                   <div className="space-y-1">
                     {data.outgoing.map((item) => {

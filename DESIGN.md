@@ -1,4 +1,6 @@
-# Folio UI
+# Folio UI 设计规范
+
+架构与代码维护规则见 [架构规范](docs/architecture.md)，产品范围与运行方式见 [README](README.md)。
 
 默认界面字体为 Allo by Josh Puckett（https://allo.joshpuckett.me/）。官方 Friendly 可变 WOFF2 本地托管，支持 100–900 字重与光学字号，使用 font-display: swap；英文和数字采用 Allo。中文在苹果设备优先使用系统苹方，其他设备使用本地安装的 Noto Sans SC Variable，再回退到微软雅黑及系统字体；中文字体支持 100–900 字重、按 Unicode 分片加载，不依赖外部字体 CDN。显式设置的单元格字体仍优先。SIL OFL 许可证随源码字体及网页 public/licenses 一起分发。
 
@@ -6,9 +8,9 @@
 
 后续文档、幻灯片与表格共享主题和基础交互，具体工具使用独立功能目录。避免把表格特有逻辑塞进所有工具都需要的组件。来源与许可位于 packages/ui/SOURCE.json 和 LICENSE。
 
-控件使用自定义 React 组件、Tailwind CSS 和 Radix 语义色。主题位于 `packages/ui/src/theme.css`，输入框与按钮样式位于 `components/ui/control-styles.ts`，共享选择器为 `components/select.tsx`。工具栏高 61px，表单控件通常高 28px；菜单使用 12px 字体、18px 行高、24px 最低选项高度、选项左右内边距 8px，相邻选项间距 2px。菜单面板四边内边距 4px、外圆角 8px、选项圆角 4px，采用 Ant Design 默认阴影、浅灰悬停与浅蓝选中。按钮主色 #1677ff，图标和文字同步高亮。菜单实现集中在 `.folio-menu` 与 MenuPortal / MenuPresence，不能再独立写另一套面板。
+控件使用自定义 React 组件、Tailwind CSS 和 Radix 语义色。主题位于 `packages/ui/src/theme.css`，输入框与按钮样式位于 `components/ui/control-styles.ts`，共享选择器为 `components/select.tsx`。工具栏高 61px，表单控件通常高 28px；菜单使用 12px 字体、18px 行高、24px 最低选项高度、选项左右内边距 8px，相邻选项间距 2px。菜单面板四边内边距 4px、外圆角 8px、选项圆角 4px，采用 Ant Design 默认阴影、浅灰悬停与浅蓝选中。按钮主色 #1677ff，图标和文字同步高亮。菜单实现集中在 `.ui-menu` 与 MenuPortal / MenuPresence，不能再独立写另一套面板。
 
-业务图标默认采用 Solar Linear 线框款式，表格字体样式区使用 Tabler Icons，入口为 `components/icons.tsx` 和 `components/folio-icons.tsx`，去除图标自身的实心底块，颜色跟随按钮文字；工具栏主要图标 18px、下拉箭头 12px。纯图标按钮使用轻量 Tooltip，有文字的操作不重复提示；显示延迟 150ms、渐显 100ms，并尊重 reduced-motion。界面仅支持中文，直接使用中文文案，不保留 i18n、语言检测或英文词典。
+业务图标默认采用 Solar Linear 线框款式，表格字体样式区使用经审核的 Tabler Icons，本地图形同样从公共入口提供，入口为 `components/icons.tsx` 和 `components/resource-icons.tsx`，去除图标自身的实心底块，颜色跟随按钮文字；工具栏主要图标 18px、下拉箭头 12px。纯图标按钮使用轻量 Tooltip，有文字的操作不重复提示；显示延迟 150ms、渐显 100ms，并尊重 reduced-motion。界面仅支持中文，直接使用中文文案，不保留 i18n、语言检测或英文词典。
 
 工作表标签和图标按钮垂直居中；辅助图标按钮统一 28px，添加按钮使用虚线边框。工作表菜单不显示 Tooltip，菜单通过 Portal 展示，选项复用公共菜单样式；捕获阶段处理外部点击，滚动、调整窗口及 Esc 均会收起。表格工具栏划分为八个功能区，使用独立的 8px 圆角和浅色描边。单排与双排共用 22px 行高，组内相邻按钮间距和卡片边框内侧到按钮的距离均为 2px。双排中的纯图标按钮为 26×22px。带文字的单排操作按钮统一为 60×46px，18px 图标与文字间距为 4px。分组内按钮默认透明，悬停与选中使用 5px 圆角底色。文字和填充颜色按钮在当前单元格设置了对应颜色时保持高亮，图标与色条同步显示该颜色。工作表栏的辅助按钮使用 6px 圆角，高亮底色贴合边框内侧。分区间距为 3px，中间的分割线宽 1px、高 32px。
 
@@ -31,3 +33,6 @@
 本地图标复用不可变的 SVG 图形子树，单元格交互与保存时不替换周围图标路径，避免无关区域重绘。
 
 右侧设置使用 SheetPanelDrawer：普通面板 400px、透视表 440px，小屏不超过视口。抽屉覆盖表格，不改变网格宽度；220ms 滑入、160ms 滑出，减少动态效果时取消位移。退出节点 inert，不拦截点击；支持 Esc、移动端遮罩关闭和焦点恢复。标题与当前区域、功能导航固定，内容独立滚动；切换功能重置滚动位置。表单分组与规则卡片共用 panelSection / panelRuleCard，输入和选择器统一 28px 高。
+`
+
+全局异步反馈统一使用 `components/ui/view-state.tsx`：整页加载、访问失败和资源类型提示使用 page 布局居中，局部面板使用 panel / inline，关系图使用 overlay。图标、说明和操作按钮共享主题 token，进入时 200ms 淡入并轻移 4px，减少动态效果时取消动画；加载状态仅显示文字，不展示图标或旋转指示器。加载使用 status / aria-busy，错误使用 alert，重试与导航操作保持可访问。

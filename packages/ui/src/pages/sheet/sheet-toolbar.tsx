@@ -300,7 +300,7 @@ export function SheetTabsBar({
               style={tabMenuPos}
               role="menu"
               aria-label="所有工作表"
-              className={`${menuPanel} folio-sheet-menu flex w-48 flex-col`}
+              className={`${menuPanel} sheet-menu flex w-48 flex-col`}
             >
               {sheets.map((s) => (
                 <button
@@ -436,7 +436,7 @@ export function SheetTabsBar({
                     style={tabMenuPos}
                     role="menu"
                     aria-label={`${ws.title} 工作表操作`}
-                    className={`${menuPanel} folio-sheet-menu flex w-40 flex-col`}
+                    className={`${menuPanel} sheet-menu flex w-40 flex-col`}
                   >
                     <button
                       type="button"
@@ -1278,11 +1278,11 @@ export function SheetToolbar(props: SheetToolbarProps) {
       className="relative flex min-w-0 shrink-0 items-center gap-2 whitespace-nowrap border-b border-ui-border bg-ui-canvas"
       data-sheet-toolbar
     >
-      <div className="folio-sheet-toolbar-strip">
+      <div className="sheet-toolbar-strip">
         <div
           role="group"
           aria-label="常用操作"
-          className="folio-sheet-toolbar-group folio-sheet-toolbar-group--compact"
+          className="sheet-toolbar-group sheet-toolbar-group--compact"
         >
           {labeledBtn(
             "菜单",
@@ -1323,9 +1323,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
         <div
           role="group"
           aria-label="字体和边框"
-          className="folio-sheet-toolbar-group folio-sheet-toolbar-group--stacked folio-format-tools"
+          className="sheet-toolbar-group sheet-toolbar-group--stacked sheet-format-tools"
         >
-          <div className="folio-sheet-toolbar-row">
+          <div className="sheet-toolbar-row">
             <button
               type="button"
               aria-label={"字体"}
@@ -1383,7 +1383,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               </button>
             </Tooltip>
           </div>
-          <div data-sheet-format-row className="folio-sheet-toolbar-row">
+          <div data-sheet-format-row className="sheet-toolbar-row">
             {iconBtn(
               "粗体",
               !!activeStyle.bold,
@@ -1440,9 +1440,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
         <div
           role="group"
           aria-label="对齐和合并"
-          className="folio-sheet-toolbar-group folio-sheet-toolbar-group--stacked folio-format-tools"
+          className="sheet-toolbar-group sheet-toolbar-group--stacked sheet-format-tools"
         >
-          <div className="folio-sheet-toolbar-row">
+          <div className="sheet-toolbar-row">
             {iconBtn(
               "左对齐",
               activeStyle.align === "left",
@@ -1492,7 +1492,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
         <div
           role="group"
           aria-label="数字格式"
-          className="folio-sheet-toolbar-group folio-sheet-toolbar-group--stacked"
+          className="sheet-toolbar-group sheet-toolbar-group--stacked"
         >
           <button
             type="button"
@@ -1511,7 +1511,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
             <span>{activeFmtLabel}</span>
             <ChevronDown size={12} />
           </button>
-          <div className="folio-sheet-toolbar-row">
+          <div className="sheet-toolbar-row">
             {iconBtn(
               "¥ 货币",
               activeStyle.numFmt === "currency",
@@ -1557,7 +1557,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
           </div>
         </div>
 
-        <div role="group" aria-label="查看和排序" className="folio-sheet-toolbar-group">
+        <div role="group" aria-label="查看和排序" className="sheet-toolbar-group">
           {labeledBtn(
             "冻结",
             frozenRows > 0 || frozenCols > 0 || openMenu?.id === "freeze",
@@ -1594,7 +1594,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
           {labeledBtn("查找替换", false, false, onOpenFind, <Search size={18} />, "find-replace")}
         </div>
 
-        <div role="group" aria-label="图表与图片" className="folio-sheet-toolbar-group">
+        <div role="group" aria-label="图表与图片" className="sheet-toolbar-group">
           {labeledBtn(
             "图表",
             activePanel === "charts",
@@ -1653,7 +1653,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
           )}
         </div>
 
-        <div role="group" aria-label="分组与规则" className="folio-sheet-toolbar-group">
+        <div role="group" aria-label="分组与规则" className="sheet-toolbar-group">
           {onToggleGroupRows && (
             <button
               type="button"
@@ -1700,7 +1700,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
           )}
         </div>
 
-        <div role="group" aria-label="工作簿管理" className="folio-sheet-toolbar-group">
+        <div role="group" aria-label="工作簿管理" className="sheet-toolbar-group">
           {labeledBtn(
             "保护区域",
             activePanel === "protect",

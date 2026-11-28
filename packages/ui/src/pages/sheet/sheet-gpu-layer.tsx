@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { buildSheetGpuBorderLines, SheetGpuFrameCache } from "./sheet-gpu-cache";
 import { buildGridScrollGeometry } from "./grid-scroll";
 import {
   GpuSurface,
@@ -33,6 +34,13 @@ const WHITE: RGBA = [1, 1, 1, 1];
 function snapHairline(v: number): number {
   return Math.round(v) - 0.5;
 }
+
+type CellMetadata = {
+  fill: RGBA | null;
+  borders: NonNullable<SheetWorksheet["cells"][number]["style"]>["borders"];
+  borderColor: RGBA;
+};
+type BorderLine = Parameters<InstanceBatch["pushLine"]>[0];
 
 export interface SheetGpuGridLayerProps {
   dark?: boolean;
@@ -70,6 +78,15 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
     frozenRow: InstanceBatch;
     chrome: InstanceBatch;
   } | null>(null);
+  const metadataCacheRef = useRef(new SheetGpuFrameCache<CellMetadata>());
+  const borderCacheRef = useRef(new SheetGpuFrameCache<readonly BorderLine[]>());
+  const highlightCacheRef = useRef(
+    new SheetGpuFrameCache<{
+      highlight: FormulaRefHighlight;
+      fill: RGBA;
+      color: RGBA;
+    } | null>(),
+  );
   const propsRef = useRef(props);
   const selectionBatchesRef = useRef(new Map<InstanceBatch, InstanceBatch>());
   propsRef.current = props;
@@ -96,6 +113,18 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
       props.colHeaderHeight,
     ],
   );
+  const activePeers = useMemo(
+    () =>
+      props.collaborators
+        .filter((c) => c.worksheetId === props.activeSheet.id)
+        .map((c) => ({
+          bounds: remoteCollaboratorBounds(c),
+          color: cssColorToRGBA(colorFor(c.userId - 1)),
+        })),
+    [props.collaborators, props.activeSheet.id],
+  );
+  const activePeersRef = useRef(activePeers);
+  activePeersRef.current = activePeers;
   const geometryRef = useRef(geometry);
   geometryRef.current = geometry;
 
@@ -200,14 +229,14 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
     let vrEnd = vrStart;
     while (vrEnd < vCount && visRowY[vrEnd] - scrollTop < viewH) vrEnd++;
 
+    const metadataCache = metadataCacheRef.current;
+    const borderCache = borderCacheRef.current;
+    metadataCache.beginFrame();
+    borderCache.beginFrame();
     const selB = selectionBounds(p.selection);
-    const activePeers = p.collaborators
-      .filter((c) => c.worksheetId === p.activeSheet.id)
-      .map((c) => ({
-        collab: c,
-        bounds: remoteCollaboratorBounds(c),
-        color: cssColorToRGBA(colorFor(c.userId - 1)),
-      }));
+    const activePeers = activePeersRef.current;
+    const highlightCache = highlightCacheRef.current;
+    highlightCache.beginFrame();
 
     const drawCellGeometry = (
       target: InstanceBatch,
@@ -221,75 +250,85 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
       const pt: SheetPoint = { row: rowIdx, col: colIdx };
       const key = pointKey(pt);
       const cell = p.gridCellByKey.get(key);
-      const style = cell?.style ?? {};
       const ev = p.activeEvalMap[key];
-      const condStyle = evaluateSheetConditionalFormat(
-        cell?.raw ?? "",
-        ev,
-        p.activeSheet.conditionalFormats,
-        rowIdx,
-        colIdx,
-      );
-      const protState = isSheetCellProtected(
-        p.activeSheet.protectedRanges,
-        rowIdx,
-        colIdx,
-        p.userId,
-        p.role,
+      // Depend on actual per-cell inputs, not wrapper map/sheet identity. An
+      // unrelated edit can replace those wrappers without invalidating every cell.
+      const metadata = metadataCache.get(
+        key,
+        [
+          p.activeSheet.id,
+          cell?.raw,
+          cell?.style,
+          ev,
+          p.activeSheet.conditionalFormats,
+          p.activeSheet.protectedRanges,
+          p.userId,
+          p.role,
+          p.dark,
+        ],
+        () => {
+          const style = cell?.style;
+          const condStyle = evaluateSheetConditionalFormat(
+            cell?.raw ?? "",
+            ev,
+            p.activeSheet.conditionalFormats,
+            rowIdx,
+            colIdx,
+          );
+          const protection = isSheetCellProtected(
+            p.activeSheet.protectedRanges,
+            rowIdx,
+            colIdx,
+            p.userId,
+            p.role,
+          );
+          const bg = condStyle?.bg || style?.bg;
+          return {
+            fill: bg ? cssColorToRGBA(bg) : protection.blocked ? protectedBg : null,
+            borders: style?.borders,
+            borderColor: cssColorToRGBA(style?.borders?.color || "#9aa0a6"),
+          };
+        },
       );
       const isSel =
         rowIdx >= selB.top && rowIdx <= selB.bottom && colIdx >= selB.left && colIdx <= selB.right;
       const isFocus = p.selection.focus.row === rowIdx && p.selection.focus.col === colIdx;
-      const refHighlight = p.formulaHighlights.find(
-        (fh) => rowIdx >= fh.top && rowIdx <= fh.bottom && colIdx >= fh.left && colIdx <= fh.right,
-      );
+      const reference = highlightCache.get(key, [p.formulaHighlights], () => {
+        const highlight = p.formulaHighlights.find(
+          (fh) =>
+            rowIdx >= fh.top && rowIdx <= fh.bottom && colIdx >= fh.left && colIdx <= fh.right,
+        );
+        return highlight
+          ? {
+              highlight,
+              fill: cssColorToRGBA(highlight.color, 0.08),
+              color: cssColorToRGBA(highlight.color),
+            }
+          : null;
+      });
+      const refHighlight = reference?.highlight;
 
-      const effectiveBg = condStyle?.bg || style.bg;
-      let fill: RGBA | null = null;
+      let fill: RGBA | null = metadata.fill;
       if (refHighlight) {
-        fill = cssColorToRGBA(refHighlight.color, 0.08);
+        fill = reference!.fill;
       } else if (isSel && !isFocus) {
         fill = selectionFill;
-      } else if (effectiveBg) {
-        fill = cssColorToRGBA(effectiveBg);
-      } else if (protState.blocked) {
-        fill = protectedBg;
       }
 
       if (fill && fill[3] > 0) {
         target.pushRect({ x, y, w, h, fill });
       }
 
-      // Custom cell borders
-      if (style.borders) {
-        const bc = cssColorToRGBA(style.borders.color || "#9aa0a6");
-        if (style.borders.top)
-          target.pushLine({ x1: x, y1: y + 0.5, x2: x + w, y2: y + 0.5, thickness: 1, color: bc });
-        if (style.borders.bottom)
-          target.pushLine({
-            x1: x,
-            y1: y + h - 0.5,
-            x2: x + w,
-            y2: y + h - 0.5,
-            thickness: 1,
-            color: bc,
-          });
-        if (style.borders.left)
-          target.pushLine({ x1: x + 0.5, y1: y, x2: x + 0.5, y2: y + h, thickness: 1, color: bc });
-        if (style.borders.right)
-          target.pushLine({
-            x1: x + w - 0.5,
-            y1: y,
-            x2: x + w - 0.5,
-            y2: y + h,
-            thickness: 1,
-            color: bc,
-          });
-      }
+      // Cache the exact screen-space border commands. Selection/presence reuse
+      // them; scroll/zoom/resize rebuild only when their coordinates change.
+      const borders = borderCache.get(key, [metadata, x, y, w, h], () =>
+        buildSheetGpuBorderLines(metadata.borders, metadata.borderColor, x, y, w, h),
+      );
+      for (const line of borders) target.pushLine(line);
 
       // Feishu-style dashed orange formula highlight perimeter
       if (refHighlight) {
-        const rc = cssColorToRGBA(refHighlight.color);
+        const rc = reference!.color;
         if (rowIdx === refHighlight.top) {
           target.pushLine({
             x1: x,
@@ -674,6 +713,10 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
       });
     }
 
+    highlightCache.endFrame();
+    metadataCache.endFrame();
+    borderCache.endFrame();
+
     const batches: InstanceBatch[] = [body];
     if (frozenCols > 0) batches.push(frozenCol);
     if (frozenRows > 0) batches.push(frozenRow);
@@ -773,6 +816,10 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
   }, [
     drawNow,
     props.dark,
+    props.userId,
+    props.role,
+    props.rowHeaderWidth,
+    props.colHeaderHeight,
     props.activeSheet,
     props.visibleRows,
     props.colWidths,

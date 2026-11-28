@@ -95,7 +95,7 @@ export function Tooltip({
             ref={hint}
             id={id}
             role="tooltip"
-            className="folio-tooltip pointer-events-none fixed z-[150] w-max max-w-[min(240px,calc(100vw-16px))] whitespace-normal rounded-md bg-ui-text px-2 py-1 text-center text-xs leading-4 text-ui-panel shadow-md"
+            className="ui-tooltip pointer-events-none fixed z-[150] w-max max-w-[min(240px,calc(100vw-16px))] whitespace-normal rounded-md bg-ui-text px-2 py-1 text-center text-xs leading-4 text-ui-panel shadow-md"
             style={{
               left: position.left,
               top: position.top,

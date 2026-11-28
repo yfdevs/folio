@@ -1,10 +1,11 @@
+import { createApp } from "../apps/server/src/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import * as Y from "yjs";
-import { createWorkspaceApi } from "../apps/server/src/workspace-api";
+import { createWorkspaceApi } from "../apps/server/src/workspace/api";
 import type { SheetDataValidation, SheetSnapshot } from "../packages/ui/src/lib/api";
 import {
   dropdownColor,
@@ -70,7 +71,7 @@ test("editing or removing a partial range preserves rules and metadata outside i
 test("worksheet API persists colors, multi-select settings and selected values", async () => {
   const doc = new Y.Doc();
   const bridge = createWorkspaceApi(() => ({ doc }));
-  const server = createServer((req, res) => void bridge.handle(req, res));
+  const server = createServer(createApp({ projectRoot: process.cwd(), workspace: bridge }));
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

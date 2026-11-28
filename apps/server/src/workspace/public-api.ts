@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { SheetSnapshot, SheetWorksheet, SheetCellWrite } from "@folio/ui/types";
+import type { SheetSnapshot, SheetWorksheet, SheetCellWrite } from "@folio/core/sheet";
 
 export class PublicApiError extends Error {
   readonly details = {};

@@ -1,104 +1,24 @@
-export type CellValue = string | number | boolean | null;
-export type RecordValues = Record<string, CellValue>;
-export interface Cell {
-  address: string;
-  rowId: number;
-  columnId: number;
-  raw: string;
-  revision: number;
-  style: Record<string, unknown>;
-}
-export interface Worksheet {
-  id: number;
-  title: string;
-  revision: number;
-  rows: { id: number }[];
-  columns: { id: number }[];
-  cells: Omit<Cell, "address">[];
-}
-export interface Workbook {
-  nodeId: number;
-  title: string;
-  workbookRevision: number;
-  sheets: Worksheet[];
-}
-export interface WriteResult {
-  mutationId: string;
-  workbookRevision: number;
-  cells: Omit<Cell, "address">[];
-  conflicts: {
-    rowId: number;
-    columnId: number;
-    currentRaw: string;
-    currentRevision: number;
-    attemptedRaw?: string;
-    reason: string;
-  }[];
-}
-export interface WriteOptions {
-  mutationId?: string;
-  expectedWorksheetRevision?: number;
-}
-export interface CellWrite {
-  address: string;
-  raw?: CellValue;
-  stylePatch?: Record<string, unknown>;
-  expectedRevision?: number;
-}
-export interface ValuesResult {
-  worksheetId: number;
-  worksheetRevision: number;
-  workbookRevision: number;
-  range: string;
-  values: string[][];
-  revisions: number[][];
-}
-export interface RecordsResult {
-  records: { rowNumber: number; rowId: number; values: Record<string, string> }[];
-  total: number;
-  offset: number;
-  limit: number;
-  headers: string[];
-  worksheetRevision: number;
-  workbookRevision: number;
-}
-export class FolioApiError extends Error {
-  constructor(
-    public status: number,
-    public payload: { error?: string; message?: string },
-  ) {
-    super(payload.message ?? `Folio 接口请求失败 (${status})`);
-  }
-}
+import type {
+  Cell,
+  CellValue,
+  CellWrite,
+  ClientOptions,
+  RecordsResult,
+  RecordValues,
+  ValuesResult,
+  Workbook,
+  Worksheet,
+  WriteOptions,
+  WriteResult,
+} from "./types";
+import { createTransport } from "./transport";
+
+export type * from "./types";
+export { ClientApiError } from "./transport";
 
 /** No UI/runtime dependencies; call from Node.js or your same-origin browser proxy. */
-export function createFolioClient(options: {
-  baseUrl: string;
-  room: string;
-  userId?: number;
-  name?: string;
-  timeoutMs?: number;
-  fetch?: typeof globalThis.fetch;
-}) {
-  if (!/^[\w-]{1,64}$/.test(options.room)) throw new Error("无效的 room");
-  const root = options.baseUrl.replace(/\/$/, "") + `/api/v1/rooms/${options.room}`;
-  const transport = options.fetch ?? globalThis.fetch;
-  async function request<T>(path: string, method = "GET", data?: unknown): Promise<T> {
-    const init: RequestInit = {
-      method,
-      headers: {
-        "Content-Type": "application/json",
-        "X-Folio-User-Id": String(options.userId ?? 1),
-        "X-Folio-Name": encodeURIComponent(options.name ?? "程序调用"),
-      },
-      signal: AbortSignal.timeout(options.timeoutMs ?? 30000),
-    };
-    if (method !== "GET" && data !== undefined) init.body = JSON.stringify(data);
-    const response = await transport(root + path, init);
-    const result = await response.json();
-    if (!response.ok) throw new FolioApiError(response.status, result);
-    return result as T;
-  }
+export function createClient(options: ClientOptions) {
+  const request = createTransport(options);
   const sheet = (id: number) => `/worksheets/${id}`;
   const batch = (writes: WriteOptions = {}) => ({
     ...writes,
@@ -129,7 +49,7 @@ export function createFolioClient(options: {
         expectedRevision: number;
         rowCount?: number;
         columnCount?: number;
-        template?: "blank" | "showcase";
+        template?: "blank";
       },
     ) =>
       request<{ worksheet: Worksheet; workbookRevision: number }>(
@@ -196,3 +116,8 @@ export function createFolioClient(options: {
     restoreVersion: (id: number) => request<Workbook>(`/versions/${id}/restore`, "POST", {}),
   };
 }
+
+/** @deprecated Use createClient. Kept for existing external consumers. */
+export { createClient as createFolioClient };
+/** @deprecated Use ClientApiError. Kept for existing external consumers. */
+export { ClientApiError as FolioApiError } from "./transport";

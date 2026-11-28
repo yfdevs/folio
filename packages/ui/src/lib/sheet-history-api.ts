@@ -1,38 +1,6 @@
-import { ApiError, type SheetSnapshot } from "./api";
-
-export interface SheetVersionMeta {
-  id: number;
-  sheetId: number;
-  label: string;
-  autoSaved: boolean;
-  createdBy: number;
-  actorName: string;
-  createdAt: string;
-  worksheetCount: number;
-  cellCount: number;
-}
-
-export interface SheetCellHistoryEntry {
-  id: number;
-  sheetId: number;
-  worksheetId: number;
-  row: number;
-  col: number;
-  prevValue: string;
-  nextValue: string;
-  prevFormula: string;
-  nextFormula: string;
-  actorId: number;
-  actorName: string;
-  createdAt: string;
-}
-
-export interface SheetDefinedNameRecord {
-  name: string;
-  ref: string;
-  sheetId?: number;
-  comment?: string;
-}
+import type { SheetSnapshot, SheetVersionMeta, SheetCellHistoryEntry, SheetDefinedNameRecord } from "@folio/core/sheet";
+export type { SheetVersionMeta, SheetCellHistoryEntry, SheetDefinedNameRecord } from "@folio/core/sheet";
+import { request } from "./http";
 
 function sheetHistoryHeaders(userId: number): Record<string, string> {
   return {
@@ -48,23 +16,7 @@ async function sheetHistoryRequest<T>(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const headers = sheetHistoryHeaders(userId);
-  if (body !== undefined) {
-    headers["Content-Type"] = "application/json";
-  }
-  const res = await fetch(path, {
-    method,
-    credentials: "same-origin",
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal,
-  });
-  if (res.status === 204) return undefined as T;
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new ApiError(res.status, data.error ?? "error", data.message ?? res.statusText, data);
-  }
-  return data as T;
+  return request<T>(method, path, body, signal, sheetHistoryHeaders(userId));
 }
 
 export const sheetHistoryApi = {

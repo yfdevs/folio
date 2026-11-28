@@ -20,7 +20,7 @@ export const DialogSurface = forwardRef<HTMLDivElement, HTMLMotionProps<"div">>(
         {...props}
         inert={!present}
         data-overlay-state={present ? "open" : "closing"}
-        className={cn(className, "folio-surface bg-ui-panel text-ui-text")}
+        className={cn(className, "ui-surface bg-ui-panel text-ui-text")}
         initial={reduced ? false : { opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{

@@ -27,14 +27,14 @@ for (const path of files) {
       const line = ast.getLineAndCharacterOfPosition(n.pos).line + 1;
       if (["menu", "listbox"].includes(role)) {
         menus++;
-        if (!/folio-menu|menuPanel|baseMenuCls/.test(source))
+        if (!/ui-menu|menuPanel|baseMenuCls/.test(source))
           errors.push(`${path}:${line} menu has independent styling`);
       }
       if (["dialog", "alertdialog"].includes(role)) {
         surfaces++;
         if (
           !/DialogSurface|DialogBackdrop/.test(tag) &&
-          !/menuPanel|folio-surface|inset-0/.test(source)
+          !/menuPanel|ui-surface|inset-0/.test(source)
         )
           errors.push(`${path}:${line} dialog has independent styling`);
       }

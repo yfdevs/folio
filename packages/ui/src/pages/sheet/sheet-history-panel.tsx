@@ -1,3 +1,4 @@
+import { ViewState } from "../../components/ui/view-state";
 import { PanelIconButton } from "../../components/ui/panel-icon-button";
 import {
   panelSection,
@@ -323,7 +324,7 @@ export function SheetVersionsPanel({
       )}
 
       {errorMsg && (
-        <p className="rounded bg-[#fff1f0] px-2.5 py-1.5 text-[11px] text-[#cf1322]">{errorMsg}</p>
+        <ViewState variant="error" layout="inline" title="版本操作失败" description={errorMsg} />
       )}
 
       <div className="space-y-2">
@@ -331,19 +332,24 @@ export function SheetVersionsPanel({
           {"版本快照"} ({versions.length})
         </div>
         {versionsQuery.isLoading ? (
-          <p className="rounded border border-dashed border-[#dee0e3] py-6 text-center text-[#8f959e]">
-            {"正在加载历史版本…"}
-          </p>
+          <ViewState variant="loading" layout="panel" title="正在加载历史版本…" />
         ) : versionsQuery.isError ? (
-          <p className="rounded border border-[#ffccc7] bg-[#fff1f0] px-3 py-4 text-center text-[#cf1322]">
-            {versionsQuery.error instanceof Error
-              ? versionsQuery.error.message
-              : "加载历史版本失败"}
-          </p>
+          <ViewState
+            variant="error"
+            title="加载历史版本失败"
+            description={
+              versionsQuery.error instanceof Error
+                ? versionsQuery.error.message
+                : "加载历史版本失败"
+            }
+          />
         ) : versions.length === 0 ? (
-          <p className="rounded border border-dashed border-[#dee0e3] py-6 text-center text-[#8f959e]">
-            {"暂无历史版本，点击上方「保存版本」记录当前工作簿快照"}
-          </p>
+          <ViewState
+            variant="empty"
+            layout="panel"
+            title="暂无历史版本"
+            description="点击上方「保存版本」记录当前工作簿快照"
+          />
         ) : (
           versions.map((v) => (
             <div
@@ -492,17 +498,15 @@ export function SheetCellHistoryPanel({
       </div>
 
       {query.isLoading ? (
-        <p className="rounded border border-dashed border-[#dee0e3] py-6 text-center text-[#8f959e]">
-          {"正在加载修改记录…"}
-        </p>
+        <ViewState variant="loading" layout="panel" title="正在加载修改记录…" />
       ) : query.isError ? (
-        <p className="rounded border border-[#ffccc7] bg-[#fff1f0] px-3 py-4 text-center text-[#cf1322]">
-          {query.error instanceof Error ? query.error.message : "加载修改记录失败"}
-        </p>
+        <ViewState
+          variant="error"
+          title="加载修改记录失败"
+          description={query.error instanceof Error ? query.error.message : "加载修改记录失败"}
+        />
       ) : entries.length === 0 ? (
-        <p className="rounded border border-dashed border-[#dee0e3] py-6 text-center text-[#8f959e]">
-          {"该单元格暂无修改记录"}
-        </p>
+        <ViewState variant="empty" layout="panel" title="该单元格暂无修改记录" />
       ) : (
         <div className="relative space-y-2.5 pl-3 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-[#e5e6eb]">
           {entries.map((entry) => {
@@ -716,9 +720,12 @@ export function SheetDefinedNamesPanel({
           {"已定义名称"} ({definedNames.length})
         </div>
         {definedNames.length === 0 ? (
-          <p className="rounded border border-dashed border-[#dee0e3] py-6 text-center text-[#8f959e]">
-            {"暂无定义名称，可在公式中直接引用自定义名称"}
-          </p>
+          <ViewState
+            variant="empty"
+            layout="panel"
+            title="暂无定义名称"
+            description="可在公式中直接引用自定义名称"
+          />
         ) : (
           definedNames.map((dn) => {
             const key = `${dn.sheetName ?? ""}::${dn.name}`;

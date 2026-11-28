@@ -19,37 +19,37 @@
 @theme inline {
   --color-ui-panel: var(--slate-1);
   --color-ui-canvas: var(--slate-2);
-  --color-ui-hover: var(--folio-hover);
-  --color-ui-pressed: var(--folio-pressed);
+  --color-ui-hover: var(--ui-hover);
+  --color-ui-pressed: var(--ui-pressed);
   --color-ui-border: var(--slate-6);
   --color-ui-border-strong: var(--slate-8);
   --color-ui-text: var(--slate-12);
   --color-ui-muted: var(--slate-11);
   --color-ui-accent: #1677ff;
-  --color-ui-accent-strong: var(--folio-accent-strong);
-  --color-ui-accent-soft: var(--folio-accent-soft);
+  --color-ui-accent-strong: var(--ui-accent-strong);
+  --color-ui-accent-soft: var(--ui-accent-soft);
   --color-ui-ring: #1677ff;
   --color-ui-danger: var(--red-11);
   --color-ui-danger-soft: var(--red-3);
 }
 
 :root {
-  --folio-hover: #f0f7ff;
-  --folio-pressed: #bae0ff;
-  --folio-accent-soft: #e6f4ff;
-  --folio-accent-strong: #0958d9;
-  --jg-primary: #1677ff;
-  --jg-primary-hover: #4096ff;
-  --jg-primary-subtle: #e6f4ff;
-  --jg-hover: #f0f7ff;
+  --ui-hover: #f0f7ff;
+  --ui-pressed: #bae0ff;
+  --ui-accent-soft: #e6f4ff;
+  --ui-accent-strong: #0958d9;
+  --app-primary: #1677ff;
+  --app-primary-hover: #4096ff;
+  --app-primary-subtle: #e6f4ff;
+  --app-hover: #f0f7ff;
 }
 
 .dark {
   color-scheme: dark;
-  --folio-hover: #1d2e43;
-  --folio-pressed: #203e60;
-  --folio-accent-soft: #172f4a;
-  --folio-accent-strong: #8cc8ff;
+  --ui-hover: #1d2e43;
+  --ui-pressed: #203e60;
+  --ui-accent-soft: #172f4a;
+  --ui-accent-strong: #8cc8ff;
 }
 .dark [data-sheet-page] {
   background: var(--slate-1);
@@ -74,36 +74,36 @@
   :is(.text-\[\#1f2329\], .text-\[\#4b5058\], .text-\[\#646a73\]) {
   color: var(--slate-12);
 }
-.dark .folio-menu {
+.dark .ui-menu {
   background: var(--slate-2);
   color: var(--slate-12);
 }
-.dark .folio-menu :is([role^="menuitem"], [role="option"]) {
+.dark .ui-menu :is([role^="menuitem"], [role="option"]) {
   color: var(--slate-12);
 }
-.dark .folio-menu :is([role^="menuitem"], [role="option"]):is(:hover, :focus-visible) {
+.dark .ui-menu :is([role^="menuitem"], [role="option"]):is(:hover, :focus-visible) {
   background: var(--slate-4);
   color: var(--slate-12);
 }
-.dark .folio-menu :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft) {
+.dark .ui-menu :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft) {
   background: #172f4a;
   color: #8cc8ff;
 }
 .dark
-  .folio-menu
+  .ui-menu
   :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft):is(
     :hover,
     :focus-visible,
     :active
   ) {
-  background: var(--folio-pressed);
-  color: var(--folio-accent-strong);
+  background: var(--ui-pressed);
+  color: var(--ui-accent-strong);
 }
-.dark .folio-menu :is([role^="menuitem"], [role="option"]):disabled {
+.dark .ui-menu :is([role^="menuitem"], [role="option"]):disabled {
   color: var(--slate-8);
   background: transparent;
 }
-.dark .folio-sheet-toolbar-control:disabled {
+.dark .sheet-toolbar-control:disabled {
   color: var(--slate-10);
 }
 
@@ -119,7 +119,7 @@
   }
 }
 
-@keyframes folio-tooltip-in {
+@keyframes ui-tooltip-in {
   from {
     opacity: 0;
   }
@@ -127,12 +127,12 @@
     opacity: 1;
   }
 }
-.folio-tooltip {
-  animation: folio-tooltip-in 100ms ease-out;
+.ui-tooltip {
+  animation: ui-tooltip-in 100ms ease-out;
 }
 
 /* Ant Design default Dropdown tokens, scoped so editor controls stay compact. */
-.folio-menu {
+.ui-menu {
   padding: 4px;
   border: 0;
   border-radius: 8px;
@@ -144,7 +144,7 @@
     0 3px 6px -4px rgb(0 0 0 / 12%),
     0 9px 28px 8px rgb(0 0 0 / 5%);
 }
-.folio-surface {
+.ui-surface {
   border-radius: 8px;
   border: 0;
   background: white;
@@ -154,10 +154,10 @@
     0 3px 6px -4px rgb(0 0 0 / 12%),
     0 9px 28px 8px rgb(0 0 0 / 5%);
 }
-.folio-menu:is([role="menu"], [role="listbox"]) {
+.ui-menu:is([role="menu"], [role="listbox"]) {
   overflow-anchor: none;
 }
-.folio-menu :is([role^="menuitem"], [role="option"]) {
+.ui-menu :is([role^="menuitem"], [role="option"]) {
   min-height: 24px;
   margin: 0;
   padding: 3px 8px;
@@ -170,18 +170,18 @@
     background-color 0.2s,
     color 0.2s;
 }
-.folio-menu :is([role^="menuitem"], [role="option"]) + :is([role^="menuitem"], [role="option"]) {
+.ui-menu :is([role^="menuitem"], [role="option"]) + :is([role^="menuitem"], [role="option"]) {
   margin-block-start: 2px;
 }
-.folio-menu :is([role^="menuitem"], [role="option"]):is(:hover, :focus-visible) {
+.ui-menu :is([role^="menuitem"], [role="option"]):is(:hover, :focus-visible) {
   background: rgb(0 0 0 / 4%);
   color: rgb(0 0 0 / 88%);
 }
-.folio-menu :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft) {
+.ui-menu :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft) {
   color: #1677ff;
   background: #e6f4ff;
 }
-.folio-menu
+.ui-menu
   :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft):is(
     :hover,
     :focus-visible,
@@ -190,67 +190,66 @@
   color: #1677ff;
   background: #bae0ff;
 }
-.folio-menu :is([role^="menuitem"], [role="option"]):disabled {
+.ui-menu :is([role^="menuitem"], [role="option"]):disabled {
   color: rgb(0 0 0 / 25%);
   background: transparent;
   opacity: 1;
 }
-.folio-menu [role="menuitem"].text-ui-danger:not(:disabled) {
+.ui-menu [role="menuitem"].text-ui-danger:not(:disabled) {
   color: #ff4d4f;
 }
-.folio-menu [role="menuitem"].text-ui-danger:not(:disabled):hover {
+.ui-menu [role="menuitem"].text-ui-danger:not(:disabled):hover {
   color: white;
   background: #ff4d4f;
 }
 
 /* Worksheet menus keep the shared menu geometry, with quieter semantic states. */
-.folio-menu.folio-sheet-menu {
+.ui-menu.sheet-menu {
   background: var(--slate-1);
   color: var(--slate-12);
 }
-.folio-menu.folio-sheet-menu [role^="menuitem"] {
+.ui-menu.sheet-menu [role^="menuitem"] {
   min-height: 28px;
   color: var(--slate-12);
 }
-.folio-menu.folio-sheet-menu [role^="menuitem"]:is(:hover, :focus-visible) {
+.ui-menu.sheet-menu [role^="menuitem"]:is(:hover, :focus-visible) {
   background: var(--slate-3);
   color: var(--slate-12);
 }
-.folio-menu.folio-sheet-menu [aria-checked="true"] {
+.ui-menu.sheet-menu [aria-checked="true"] {
   background: var(--blue-3);
   color: var(--blue-11);
 }
-.folio-menu.folio-sheet-menu [aria-checked="true"]:is(:hover, :focus-visible) {
+.ui-menu.sheet-menu [aria-checked="true"]:is(:hover, :focus-visible) {
   background: var(--blue-4);
   color: var(--blue-11);
 }
-.folio-menu.folio-sheet-menu [role^="menuitem"]:disabled {
+.ui-menu.sheet-menu [role^="menuitem"]:disabled {
   color: var(--slate-8);
   background: transparent;
 }
-.folio-menu.folio-sheet-menu [role="menuitem"].text-ui-danger:not(:disabled) {
+.ui-menu.sheet-menu [role="menuitem"].text-ui-danger:not(:disabled) {
   color: var(--red-11);
 }
-.folio-menu.folio-sheet-menu
-  [role="menuitem"].text-ui-danger:not(:disabled):is(:hover, :focus-visible) {
+.ui-menu.sheet-menu [role="menuitem"].text-ui-danger:not(:disabled):is(:hover, :focus-visible) {
   background: var(--red-3);
   color: var(--red-11);
 }
 @media (prefers-reduced-motion: reduce) {
-  .folio-menu :is([role^="menuitem"], [role="option"]) {
+  .ui-menu :is([role^="menuitem"], [role="option"]) {
     transition: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .folio-tooltip {
+  .ui-tooltip {
     animation: none;
   }
 }
 
-.folio-format-tools svg[data-icon-family="solar"] {
+.sheet-format-tools svg[data-icon-family="solar"] {
   stroke-width: 1.25;
 }
-.folio-format-tools svg[data-icon-family="solar"] :is(path, rect, line, polyline, circle, ellipse) {
+.sheet-format-tools svg[data-icon-family="solar"] :is(path, rect, line, polyline, circle, ellipse) {
   vector-effect: non-scaling-stroke;
 }
 [data-sheet-toolbar] {
@@ -297,7 +296,7 @@
 [data-sheet-formula-resize]:is(:hover, :active, :focus-visible)::after {
   opacity: 1;
 }
-.folio-sheet-toolbar-strip {
+.sheet-toolbar-strip {
   --toolbar-divider-width: 1px;
   --toolbar-divider-margin: 1px;
   display: flex;
@@ -313,7 +312,7 @@
   scrollbar-width: none;
   overscroll-behavior-x: contain;
 }
-.folio-sheet-toolbar-group {
+.sheet-toolbar-group {
   position: relative;
   display: grid;
   flex: none;
@@ -325,11 +324,11 @@
   border-radius: 8px;
   background: var(--slate-1);
 }
-.folio-sheet-toolbar-group--stacked {
+.sheet-toolbar-group--stacked {
   grid-auto-flow: row;
   grid-template-rows: repeat(2, var(--toolbar-row-height));
 }
-.folio-sheet-toolbar-action {
+.sheet-toolbar-action {
   display: grid;
   height: var(--toolbar-action-height);
   grid-template-rows: 18px 16px;
@@ -337,15 +336,15 @@
   justify-items: center;
   gap: 4px;
 }
-.folio-sheet-toolbar-action > svg {
+.sheet-toolbar-action > svg {
   display: block;
 }
-.folio-sheet-toolbar-group--compact {
+.sheet-toolbar-group--compact {
   grid-auto-flow: row;
   grid-template-columns: repeat(3, 72px);
   grid-template-rows: repeat(2, var(--toolbar-row-height));
 }
-.folio-sheet-toolbar-group--compact > button {
+.sheet-toolbar-group--compact > button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -355,33 +354,33 @@
   gap: 4px;
   padding-inline: 4px;
 }
-.folio-sheet-toolbar-group--compact > button > svg {
+.sheet-toolbar-group--compact > button > svg {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
 }
-.folio-sheet-toolbar-row {
+.sheet-toolbar-row {
   display: flex;
   align-items: center;
   gap: var(--toolbar-button-gap);
 }
-.folio-sheet-toolbar-control {
+.sheet-toolbar-control {
   position: relative;
   background-clip: padding-box;
 }
-.folio-sheet-toolbar-group .folio-sheet-toolbar-control {
+.sheet-toolbar-group .sheet-toolbar-control {
   border-radius: 5px;
 }
-.folio-sheet-toolbar-control:is(:enabled:hover, .folio-sheet-toolbar-selected) {
+.sheet-toolbar-control:is(:enabled:hover, .sheet-toolbar-selected) {
   @apply bg-ui-accent-soft;
 }
-.folio-sheet-toolbar-control:enabled:active {
+.sheet-toolbar-control:enabled:active {
   @apply bg-ui-pressed;
 }
-.folio-sheet-toolbar-control:focus-visible {
+.sheet-toolbar-control:focus-visible {
   outline-offset: -2px;
 }
-.folio-sheet-toolbar-group + .folio-sheet-toolbar-group::before {
+.sheet-toolbar-group + .sheet-toolbar-group::before {
   position: absolute;
   inset-inline-start: calc(
     -1 *
@@ -397,7 +396,7 @@
 }
 
 /* Hide the scrollbar while retaining horizontal wheel and touch scrolling. */
-.folio-sheet-toolbar-strip::-webkit-scrollbar {
+.sheet-toolbar-strip::-webkit-scrollbar {
   display: none;
 }
 
@@ -411,7 +410,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="bg-white"],
@@ -424,7 +423,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="bg-[#fafbfc]"],
@@ -437,7 +436,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="bg-[#f5f6f7]"],
@@ -450,7 +449,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="bg-[#f9fafb]"],
@@ -463,7 +462,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="bg-[#fafafa]"] {
@@ -478,7 +477,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="bg-[#eef3ff]"],
@@ -491,7 +490,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="bg-[#e8efff]"],
@@ -504,7 +503,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="bg-[#edf2ff]"],
@@ -517,11 +516,11 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="bg-[#e6f4ff]"] {
-  background: var(--folio-accent-soft);
+  background: var(--ui-accent-soft);
 }
 .dark
   :is(
@@ -532,7 +531,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="text-[#1f2329]"],
@@ -545,7 +544,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="text-[#4b5058]"],
@@ -558,7 +557,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="text-[#4e5969]"] {
@@ -573,7 +572,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="text-[#646a73]"],
@@ -586,7 +585,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="text-[#8f959e]"] {
@@ -601,7 +600,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="text-[#3370ff]"],
@@ -614,11 +613,11 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="text-[#1677ff]"] {
-  color: var(--folio-accent-strong);
+  color: var(--ui-accent-strong);
 }
 .dark
   :is(
@@ -629,7 +628,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="border-[#dee0e3]"],
@@ -642,7 +641,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="border-[#e5e6eb]"],
@@ -655,7 +654,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="border-[#eff0f1]"],
@@ -668,7 +667,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="border-[#eef0f3]"],
@@ -681,7 +680,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="border-[#eceef2]"] {
@@ -696,7 +695,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="hover:bg-[#f2f3f5]"]:hover,
@@ -709,7 +708,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="hover:bg-[#f5f6f7]"]:hover,
@@ -722,7 +721,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="hover:bg-[#e9ecf1]"]:hover {
@@ -737,11 +736,11 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="hover:bg-[#e8efff]"]:hover {
-  background: var(--folio-hover);
+  background: var(--ui-hover);
 }
 .dark
   :is(
@@ -752,7 +751,7 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="hover:text-[#1f2329]"]:hover {
@@ -767,11 +766,11 @@
     [data-sheet-footer],
     [data-sheet-panel-overlay],
     [data-sheet-chart],
-    .folio-menu,
+    .ui-menu,
     [role="dialog"]
   )
   [class~="hover:text-[#3370ff]"]:hover {
-  color: var(--folio-accent-strong);
+  color: var(--ui-accent-strong);
 }
 .dark [data-sheet-chart] text {
   fill: var(--slate-11);
@@ -796,8 +795,8 @@
   border-color: #34363a;
 }
 .dark [data-sheet-grid] :is([role="rowheader"], [role="columnheader"]).bg-ui-accent-soft {
-  background: var(--folio-accent-soft);
-  color: var(--folio-accent-strong);
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-strong);
 }
 .dark [data-sheet-grid] > div > [role="row"].bg-\[\#f5f6f7\] {
   background: #212225;
@@ -805,4 +804,17 @@
 .dark [data-sheet-grid] input {
   background: #18191b;
   color: #e8eaed;
+}
+
+@theme {
+  --animate-content-enter: ui-content-enter 180ms ease-out;
+}
+
+@keyframes ui-content-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

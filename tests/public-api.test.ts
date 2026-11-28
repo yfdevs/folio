@@ -1,13 +1,13 @@
+import { createApp } from "../apps/server/src/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import * as Y from "yjs";
-import { createWorkspaceApi } from "../apps/server/src/workspace-api";
-import { createFolioClient, FolioApiError } from "../packages/client/src/index";
+import { createWorkspaceApi } from "../apps/server/src/workspace/api";
+import { createClient, ClientApiError } from "../packages/client/src/index";
 import type { SheetSnapshot } from "@folio/ui/types";
-import { calculateWorkbook } from "../packages/ui/src/pages/sheet/workbook-engine";
 
 test("public v1: ranges, records, partial conflicts, receipts, versions and room isolation", async () => {
   const rooms = new Map<string, { doc: Y.Doc }>();
@@ -15,11 +15,11 @@ test("public v1: ranges, records, partial conflicts, receipts, versions and room
     if (!rooms.has(id)) rooms.set(id, { doc: new Y.Doc() });
     return rooms.get(id)!;
   });
-  const server = createServer((req, res) => void bridge.handle(req, res));
+  const server = createServer(createApp({ projectRoot: process.cwd(), workspace: bridge }));
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const api = createFolioClient({ baseUrl, room: "public-test", userId: 42, name: "业务程序" });
+  const api = createClient({ baseUrl, room: "public-test", userId: 42, name: "业务程序" });
   try {
     const created = await api.createWorksheet("订单");
     const id = created.worksheet.id;
@@ -64,19 +64,19 @@ test("public v1: ranges, records, partial conflicts, receipts, versions and room
     assert.equal((await api.readValues(id, "C2")).values[0][0], "=SUM(B2:B5)");
     await assert.rejects(
       api.writeValues(id, "A2", [["wrong"]], { expectedWorksheetRevision: 1 }),
-      (error) => error instanceof FolioApiError && error.status === 409,
+      (error) => error instanceof ClientApiError && error.status === 409,
     );
     await assert.rejects(
       api.writeCells(id, [{ address: "ZZ99999", raw: 1 }]),
-      (error) => error instanceof FolioApiError && error.status === 400,
+      (error) => error instanceof ClientApiError && error.status === 400,
     );
     await assert.rejects(
       api.writeValues(id, "A1", [[1, 2], [3]]),
-      (error) => error instanceof FolioApiError && error.status === 400,
+      (error) => error instanceof ClientApiError && error.status === 400,
     );
     await assert.rejects(
       api.appendRecords(id, [{ 不存在: "x" }]),
-      (error) => error instanceof FolioApiError && error.status === 400,
+      (error) => error instanceof ClientApiError && error.status === 400,
     );
     const saved = await api.createVersion("接口快照");
     await api.clearRange(id, "A2:C5");
@@ -91,7 +91,7 @@ test("public v1: ranges, records, partial conflicts, receipts, versions and room
     );
     await api.updateWorksheet(id, { title: "订单归档" });
     assert.equal((await api.getWorksheet(id)).worksheet.title, "订单归档");
-    const other = createFolioClient({ baseUrl, room: "other-public-test" });
+    const other = createClient({ baseUrl, room: "other-public-test" });
     assert.equal(
       (await other.getWorkbook()).sheets.some((sheet) => sheet.title === "订单归档"),
       false,
@@ -100,36 +100,93 @@ test("public v1: ranges, records, partial conflicts, receipts, versions and room
     const otherSheets = (await api.getWorkbook()).sheets.filter((sheet) => sheet.id !== id);
     await assert.rejects(
       api.resetWorksheet(id, { expectedRevision: 0 }),
-      (error) => error instanceof FolioApiError && error.status === 409,
+      (error) => error instanceof ClientApiError && error.status === 409,
     );
     await api.resetWorksheet(id, {
       expectedRevision: beforeReset.worksheet.revision,
-      template: "showcase",
+      template: "blank",
     });
-    const demo = rooms.get("public-test")!.doc.getMap<SheetSnapshot>("native").get("snapshot")!;
-    const demoSheet = demo.sheets.find((sheet) => sheet.id === id)!;
-    assert.equal(demoSheet.charts?.length, 3);
-    assert.equal(demoSheet.sparklines?.length, 10);
-    assert.notEqual(demoSheet.rows[0].id, beforeReset.worksheet.rows[0].id);
+    const doc = rooms.get("public-test")!.doc;
+    const snapshot = doc.getMap<SheetSnapshot>("native").get("snapshot")!;
+    const resetSheet = snapshot.sheets.find((sheet) => sheet.id === id)!;
+    assert.deepEqual(resetSheet.cells, []);
+    assert.equal(resetSheet.charts?.length ?? 0, 0);
+    assert.equal(resetSheet.sparklines?.length ?? 0, 0);
+    assert.notEqual(resetSheet.rows[0].id, beforeReset.worksheet.rows[0].id);
+    assert.notEqual(resetSheet.columns[0].id, beforeReset.worksheet.columns[0].id);
     assert.deepEqual(
       (await api.getWorkbook()).sheets.filter((sheet) => sheet.id !== id),
       otherSheets,
     );
-    const evaluation = calculateWorkbook(demo.sheets, { definedNames: [] }).get(id)!;
-    assert.deepEqual(
-      Object.values(evaluation).filter((cell) => cell.kind === "error"),
-      [],
-    );
-    const referenceSheet = demo.sheets.find((sheet) => sheet.id !== id)!;
+
+    // Minimal fixture for axis transforms, independent of application examples.
+    resetSheet.cells = [
+      {
+        rowId: resetSheet.rows[4].id,
+        columnId: resetSheet.columns[0].id,
+        raw: "测试行",
+        style: {},
+        revision: 1,
+      },
+      {
+        rowId: resetSheet.rows[4].id,
+        columnId: resetSheet.columns[5].id,
+        raw: "=SUM(B5:E5)",
+        style: {},
+        revision: 1,
+      },
+    ];
+    resetSheet.charts = [
+      {
+        id: "test-chart",
+        title: "测试图表",
+        type: "column",
+        top: 4,
+        bottom: 4,
+        left: 0,
+        right: 4,
+        headerRow: false,
+        x: 0,
+        y: 0,
+        width: 300,
+        height: 200,
+        showLegend: false,
+      },
+    ];
+    resetSheet.sparklines = [
+      {
+        id: "test-spark",
+        row: 4,
+        col: 13,
+        sourceTop: 4,
+        sourceBottom: 4,
+        sourceLeft: 1,
+        sourceRight: 4,
+        type: "line",
+      },
+    ];
+    resetSheet.validations = [
+      {
+        id: "test-validation",
+        strict: true,
+        top: 4,
+        bottom: 4,
+        left: 11,
+        right: 11,
+        type: "list",
+        options: ["测试"],
+      },
+    ];
+    doc.getMap<SheetSnapshot>("native").set("snapshot", snapshot);
+    const referenceSheet = snapshot.sheets.find((sheet) => sheet.id !== id)!;
     await api.writeCells(referenceSheet.id, [{ address: "C20", raw: "='订单归档'!$B$5" }]);
-    const doc = rooms.get("public-test")!.doc;
-    doc.getMap("native-names").set("items", [{ name: "示例营收", ref: "'订单归档'!$B$5" }]);
+    doc.getMap("native-names").set("items", [{ name: "测试引用", ref: "'订单归档'!$B$5" }]);
     doc.getMap("native-comments").set("42", {
       id: 42,
-      nodeId: demo.nodeId,
+      nodeId: snapshot.nodeId,
       worksheetId: id,
-      rowId: demoSheet.rows[4].id,
-      columnId: demoSheet.columns[1].id,
+      rowId: resetSheet.rows[4].id,
+      columnId: resetSheet.columns[1].id,
       authorId: 42,
       authorName: "测试",
       body: "保留评论",
@@ -141,9 +198,9 @@ test("public v1: ranges, records, partial conflicts, receipts, versions and room
       op: "insert_row",
       index: 4,
       count: 1,
-      expectedRevision: demoSheet.revision,
+      expectedRevision: resetSheet.revision,
     });
-    assert.equal((await api.readCells(id, "A6")).cells[0].raw, "华东大区");
+    assert.equal((await api.readCells(id, "A6")).cells[0].raw, "测试行");
     assert.equal((await api.readCells(referenceSheet.id, "C20")).cells[0].raw, "='订单归档'!$B$6");
     const removed = await api.updateAxes(id, {
       op: "delete_col",

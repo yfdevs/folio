@@ -20,6 +20,7 @@
     "typecheck": "vp exec tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@folio/core": "workspace:*",
     "@fontsource-variable/noto-sans-sc": "^5.3.1",
     "@iconify-icons/solar": "^2.0.8",
     "@iconify/react": "^6.0.4",

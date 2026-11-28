@@ -1,87 +1,63 @@
 # Folio
 
-使用 Vite+ + pnpm workspace 管理的 TypeScript 协作工作台。当前已接入完整电子表格页面，架构可继续扩展文档、幻灯片和其他协作工具。
+基于 TypeScript、React、Vite+ 和 pnpm workspace 的协作工作台。当前提供电子表格：公式、格式、图表、XLSX 导入导出、版本历史、离线队列与多人协作。界面使用中文。
 
-## 项目结构
+目前面向本地和可信网络：房间链接即编辑入口，没有真实账号与企业访问控制；数据存放在本地文件。AI、企业权限等尚未接入的接口会明确报错。
 
-```text
-folio/
-  apps/
-    web/                   @folio/web：浏览器应用
-    server/                @folio/server：TypeScript HTTP / WebSocket 服务
-  packages/
-    ui/                    @folio/ui：公共组件、样式和各工具界面
-      src/components/      共享组件与对话框
-      src/pages/sheet/     当前电子表格功能
-    core/                  @folio/core：共享基础逻辑
-      src/identity.ts      工作空间标识
-      src/sheet/           表格模型与模板，通过 core/sheet 使用
-    client/                @folio/client：外部项目使用的零依赖 API v1 客户端
-  tests/                   跨包集成测试
-  data/                    本地协作数据（不入 Git）
-  vite.config.ts           全局检查、测试和任务编排
-```
+## 快速开始
 
-通用包不以 sheet 命名；未来可在 ui 和 core 下按功能增加模块。模块足够独立后再拆包，避免提前创建空壳包。所有内部依赖使用 workspace:*。
+需要 Node.js 22.18+ 或 24.11+、Vite+ CLI 0.3.0、pnpm 11.8.0。类型检查使用稳定版 TypeScript 7.0.2；`typescript7` 提供原生 `tsc`，`typescript` 别名指向官方 TypeScript 6 兼容包，仅供构建与 AST 工具调用编译器 API。
 
-## 开发与验证
-
-需要 Node.js 22.18+ 或 24.11+，本机 Vite+ CLI 0.3.0，pnpm 11.8.0。Vite+ 统一管理任务、前端构建、后端与共享包打包、检查和测试；pnpm 作为 Vite+ 的底层依赖管理器，使用项目外的全局 store。
-
-在项目根目录运行：
-
-```powershell
+```sh
 vp install
-vp run dev
+pnpm dev
 ```
 
-打开 http://localhost:5173 ，点击「分享」复制同一房间链接给其他浏览器。局域网访问需使用本机 IP 并开放 5173 端口。开发模式由前端代理 HTTP 和 WebSocket 到 3001。
+访问 <http://localhost:5173>，使用「分享」复制房间链接。开发服务器将 HTTP 和 WebSocket 代理到 3001；局域网访问使用本机 IP。
 
-```powershell
-vp check
-vp run typecheck
-vp test run
-vp run build
-vp run verify
+```sh
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm verify
 ```
 
-vp run build 会按包依赖执行类型检查，使用 vp pack 构建 core、ui、server，使用 vp build 构建 web，并利用 Vite+ 任务缓存。vp run verify 完成构建、检查和测试。不要只运行 vp dev 来启动整个工作台：它只启动默认的前端应用。
+`verify` 执行构建、检查、图标和浮层审计、测试。构建后运行 `pnpm start`，访问 <http://localhost:3001>。`DATA_DIR` 覆盖数据目录，`PORT` 覆盖端口；默认数据目录始终为仓库根目录的 `data/`。
 
-构建后运行 vp run start，由 Node 服务同时提供页面与同步，访问 http://localhost:3001 。数据默认保存在仓库根目录 data，与从哪个目录启动无关；DATA_DIR 可覆盖，PORT 可修改服务端口。
+## 目录与职责
 
-```powershell
-vp run @folio/web#dev
-vp run @folio/server#dev
-vp run @folio/ui#build
-vp run @folio/core#typecheck
-```
+| 目录                           | 职责                                         |
+| ------------------------------ | -------------------------------------------- |
+| `apps/web/src/`                | 浏览器启动、访客会话、房间网络适配           |
+| `apps/server/src/`             | Express / WebSocket 服务、工作簿接口与持久化 |
+| `packages/core/src/`           | 无 React 依赖的共享领域逻辑与表格协议类型    |
+| `packages/ui/src/components/`  | 跨功能组件、控件、对话框                     |
+| `packages/ui/src/pages/sheet/` | 表格界面、纯计算模型与功能面板               |
+| `packages/ui/src/lib/`         | 浏览器 API、离线存储与同步                   |
+| `packages/client/src/`         | 零运行时依赖的外部 API v1 客户端             |
+| `tests/`                       | 领域边界、接口兼容与集成回归测试             |
+| `scripts/`                     | 图标 / 浮层审计工具                          |
+| `docs/`                        | 架构规范、设计约定和接口说明                 |
 
-pnpm dev、pnpm build 等快捷命令仍委托给同一套 Vite+ 任务，不使用额外的并行任务管理器。
+内部依赖使用 `workspace:*`。新增功能先进入所属模块，只有形成独立职责和稳定接口后才拆包。
 
-## 原版 UI 与定制
+## 开发文档
 
-界面直接使用 packages/ui/src/pages/sheet/sheet-page.tsx 及原版工具栏、网格、图表、迷你图、颜色菜单、冻结筛选、打印、分享和各侧边面板。此前自绘仿制界面已移除。可以直接在 packages/ui 下做产品定制；组件内部的 @/ 别名已改为相对导入，避免影响其他应用。
+- [架构边界与维护规范](docs/architecture.md)：模块职责、依赖方向、兼容要求、测试策略。
+- [UI 设计规范](DESIGN.md)、[图标规范](docs/icons.md)、[浮层规范](docs/ui-surfaces.md)。
+- [对外 API v1 与客户端](docs/public-api-v1.md)。
+- [服务端说明](apps/server/README.md)、[UI 包说明](packages/ui/README.md)、[Core 包说明](packages/core/README.md)。
 
-apps/web/src/main.tsx 只负责应用挂载和房间请求适配；apps/server/src/workspace-api.ts 实现原版接口协议，支持单元格写入、冲突检查、多人光标、评论、命名范围、手动版本保存与恢复。旧格式房间首次打开时会转换为原版 UI 的适配快照，保留原数据。
+样式从 `@folio/ui/styles.css` 统一导入；布局与静态样式优先使用 Tailwind，按钮和输入框复用 `control-styles.ts`。运行时计算的网格尺寸、坐标、颜色继续使用动态样式。
 
-工具栏、菜单和公共选择器已经过 Tailwind CSS 定制：Radix 语义色、统一尺寸、明确的选中与焦点状态、键盘导航和窄屏浮层定位。应用只需导入 `@folio/ui/styles.css` 即包含主题。共享样式位于 `components/ui/control-styles.ts`，键盘行为位于 `components/ui/menu-keyboard.ts`。
+## 数据与兼容
 
-来源提交和文件基线见 packages/ui/SOURCE.json。node scripts/sync-upstream.mjs --verify 校验集成基线；定制后差异会被报告。显式 --refresh --source <上游仓库目录> 会重新提取上游代码并覆盖这些文件，定制前后应自行提交版本。日常启动和构建不依赖参考仓库。
+原版 UI 协议由 `workspace/api.ts` 适配。旧格式房间首次打开时转换为快照，保留原数据；单元格写入检查版本，避免旧值静默覆盖。行列结构操作同步更新公式及图表引用，无法解析的公式拒绝修改；删除行列前自动保存历史版本。XLSX 导入替换工作簿，操作前会确认。复杂 Excel 互操作和离线合并仍存在未覆盖边界。服务端重启后刷新页面恢复实时连接。
 
-## 外部程序调用
+`data/`、构建产物和缓存不提交。新房间初始化为空白工作簿。示例仅作为本地房间数据保存在 `data/examples.bin`，开发时访问 <http://localhost:5173/?room=examples>，生产服务访问 <http://localhost:3001/?room=examples>。该文件不入 Git，部署到其他机器时需自行复制；已有房间不会被重新初始化。
 
-优先使用 [对外 API v1 和独立客户端](docs/public-api-v1.md)：按房间路径访问，无需内部行列 ID，支持范围 / 二维数据、按表头记录 CRUD、分页、行列操作和版本恢复。零运行时依赖的 `@folio/client` 位于 `packages/client`，由 Vite+ 构建。
+## 来源与许可
 
-## 当前边界
+UI 与 SDK 来源于 [Jiange](https://github.com/ZSeven-W/jiange)，Copyright (c) 2026 ZSeven-W，移植提交 `5a25ef5d0cc5cfc72a0ac628f2199968b6c8e94c`。许可保留在 [UI LICENSE](packages/ui/LICENSE) 和 [第三方许可](THIRD_PARTY_LICENSE.txt)。应用 UI 个人和非商业使用免费，商业使用需取得原作者授权；SDK 的免费商用条款不自动覆盖 UI。
 
-这是原版 UI 加 TypeScript 适配后端，尚未接入完整后端服务、真实账号或企业访问控制，适合本地和可信网络。房间链接即编辑入口。数据写入本地文件，不是公共云服务；单元格通过版本检查防止旧值静默覆盖，并支持原版离线队列。服务端重启后刷新页面恢复实时连接。
-
-AI、企业权限、云盘副本和跨文档引用等未接入的接口会明确报错。支持行列编号右键插删、清空、尺寸、冻结与分组；结构调整同步更新公式和图表等引用，无法解析的公式会拒绝修改。删除行列前自动保存历史版本。原版 XLSX 导入为工作簿替换，操作前会确认；复杂 Excel 互操作和离线合并边界尚未穷尽测试。
-
-## 来源和许可
-
-UI 与 SDK 来源：https://github.com/ZSeven-W/jiange ，Copyright (c) 2026 ZSeven-W。移植提交为 5a25ef5d0cc5cfc72a0ac628f2199968b6c8e94c。许可证保存在 packages/ui/LICENSE 与 THIRD_PARTY_LICENSE.txt。
-
-应用 UI 的个人和非商业使用免费，商业使用需向原作者取得授权；SDK 的免费商用条款不自动覆盖应用 UI。重命名内部包不会改变该许可，需保留原作者声明。
-
-图标统一使用 Solar Linear，公共入口和全量检索规则见 [图标规范](docs/icons.md)。运行 `node scripts/audit-icons.mjs` 可检查是否混入其他图标。
+`packages/ui/SOURCE.json` 保留上游提交和原始集成文件基线，用于来源追溯；当前代码已独立定制。更新上游时逐项审阅并合并差异，避免覆盖本地实现。

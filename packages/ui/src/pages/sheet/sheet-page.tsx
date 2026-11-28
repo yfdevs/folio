@@ -1,5 +1,8 @@
+import { createCellPresentationCache } from "./sheet-cell-presentation";
+import { ViewState } from "../../components/ui/view-state";
 import { PanelIconButton } from "../../components/ui/panel-icon-button";
 import { Select } from "../../components/select";
+import { createSelectionScheduler, sameSelectionPoint } from "./sheet-selection-scheduler";
 import { SheetDropdownDialog } from "./sheet-dropdown-dialog";
 import { SheetCellComponent } from "./sheet-cell-component";
 import { dropdownColor, dropdownValues, replaceValidationRange } from "./sheet-dropdown-model";
@@ -50,15 +53,13 @@ import { colorFor } from "../../lib/presence";
 import { Avatar } from "../../components/brand";
 import { ShareDialog } from "../../components/share-dialog";
 import { DocumentWatermark } from "../../components/document-watermark";
-import { SheetColorIcon } from "../../components/folio-icons";
+import { SheetColorIcon } from "../../components/resource-icons";
 import { ask, askText } from "../../components/ui/ask";
 import { ResourceTypeNotice } from "../resource-type-notice";
 import { ResourceReferencesButton } from "../resource-references-button";
 import { canCopyContent, canDownloadDocument } from "../document-copy";
 import { Plus, Minus, Check, ChevronDown, ChevronRight, Clock, Columns3, Eraser, Filter, History, Home, Lock, MessageSquare, SheetMore, Pin, Printer, Rows3, Search, Share2, Tag, X } from "../../components/icons";
-import { FenwickVirtualizer } from "@zseven-w/render-gpu";
 import { columnName, pointKey, selected, selectionBounds, sheetAddress, type SheetPoint, type SheetSelection } from "@zseven-w/sheet-sdk/grid";
-import { isSafeSheetImageUrl } from "@zseven-w/sheet-sdk/formula-functions";
 import { formatTSV, parseTSV } from "@zseven-w/sheet-sdk/tsv";
 import {
   buildMergeLookup,
@@ -73,6 +74,7 @@ import {
   parseRangeInput,
   translateWorkbookFormula,
   type EvaluatedSheetMap,
+  type FormulaRefHighlight,
 } from "./workbook-engine";
 import { exportWorkbookToXlsx, parseXlsxForWorkbook } from "./workbook-xlsx";
 import { formatSheetRefPrefix, SHEET_STARTER_TEMPLATES, type SheetStarterTemplate } from "./workbook-templates";
@@ -80,6 +82,7 @@ import { SheetTabsBar, SheetToolbar, type SheetBorderPreset } from "./sheet-tool
 import { SheetSidePanel, type SheetPanelMode } from "./sheet-panels";
 import { computePivotTable, pivotResultToCellMatrix } from "./sheet-analytics";
 import { SheetChartOverlay } from "./sheet-chart-overlay";
+import { shouldApplyWorksheetResponse } from "./sheet-chart-placement";
 import { SheetGpuGridLayer } from "./sheet-gpu-layer";
 import { extractSparklineValues, SheetSparklinePopover, SheetSparklineSvg } from "./sheet-sparkline";
 import {
@@ -97,9 +100,7 @@ import { buildSelectionStatsIndex, indexedSelectionStats } from "./selection-sta
 import { SheetSelectionStatsBar } from "./sheet-selection-stats-bar";
 import {
   computeVisualCondFormatBounds,
-  evaluateSheetConditionalFormat,
   evaluateSheetValidation,
-  evaluateSheetVisualCondFormat,
   findSheetDropdown,
   isSheetCellProtected,
 } from "./sheet-rules";
@@ -129,121 +130,25 @@ import {
   loadSheetOfflineCells,
   queueSheetOfflineCells,
   type QueueSheetOfflineCellInput,
-  type SheetOfflineDelta,
 } from "../../lib/offline-collab";
 import { getOfflineSnapshot } from "../../lib/offline-db";
 import { flushOfflineQueue, subscribeOfflineState } from "../../lib/offline-sync";
 
-function isOfflineOrNetworkError(err: unknown): boolean {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
-  if (err instanceof ApiError) return false;
-  if (err instanceof TypeError) return true;
-  return /Failed to fetch|NetworkError|Load failed|fetch failed|ERR_INTERNET_DISCONNECTED/i.test(String(err));
-}
+import { isOfflineOrNetworkError, overlaySheetOfflineDelta } from "./sheet-offline";
+import { applyStylePatchLocally, formulaTextLayout } from "./sheet-style";
+import {
+  buildSheetRowFenwick,
+  computeSheetVirtualWindow,
+  DEFAULT_COL_WIDTH,
+  DEFAULT_ROW_HEIGHT,
+  ROW_HEADER_WIDTH,
+  COL_HEADER_HEIGHT,
+} from "./sheet-virtual-window";
 
-function applyStylePatchLocally(base: SheetCellStyle | undefined, patch: SheetStylePatch): SheetCellStyle {
-  const next: Record<string, unknown> = { ...(base ?? {}) };
-  for (const [key, value] of Object.entries(patch)) {
-    if (value === null) delete next[key];
-    else if (value !== undefined) next[key] = value;
-  }
-  return next as SheetCellStyle;
-}
-
-function overlaySheetOfflineDelta(snapshot: SheetSnapshot, delta: SheetOfflineDelta): SheetSnapshot {
-  if (!delta.edits.length) return snapshot;
-  let changed = false;
-  const nextSheets = snapshot.sheets.map((ws) => {
-    const wsEdits = delta.edits.filter((e) => (e.worksheetId ?? delta.worksheetId) === ws.id);
-    if (wsEdits.length === 0) return ws;
-    const byKey = new Map<string, SheetCell>();
-    for (const c of ws.cells) byKey.set(`${c.rowId}:${c.columnId}`, c);
-    let wsChanged = false;
-    for (const edit of wsEdits) {
-      const rowId = edit.rowId ?? ws.rows[edit.row]?.id;
-      const columnId = edit.columnId ?? ws.columns[edit.col]?.id;
-      if (!rowId || !columnId) continue;
-      const key = `${rowId}:${columnId}`;
-      const prev = byKey.get(key);
-      if (prev && prev.raw === edit.raw) continue;
-      byKey.set(key, {
-        rowId,
-        columnId,
-        raw: edit.raw,
-        style: prev?.style ?? {},
-        revision: prev?.revision ?? edit.expectedRevision ?? delta.baseRevision ?? 0,
-      });
-      wsChanged = true;
-    }
-    if (!wsChanged) return ws;
-    changed = true;
-    return { ...ws, cells: [...byKey.values()] };
-  });
-  return changed ? { ...snapshot, sheets: nextSheets } : snapshot;
-}
+export { buildSheetRowFenwick, computeSheetVirtualWindow, type SheetVirtualRowWindow } from "./sheet-virtual-window";
 
 const EMPTY_DEFINED_NAMES: SheetDefinedName[] = [];
-
-const DEFAULT_COL_WIDTH = 105;
-const DEFAULT_ROW_HEIGHT = 27;
-const ROW_HEADER_WIDTH = 64;
-const COL_HEADER_HEIGHT = 24;
-const formulaTextLayout = "whitespace-pre-wrap [overflow-wrap:break-word] pt-2 pr-3 leading-4 sm:pt-1.5";
-const VIRTUALIZE_ROW_THRESHOLD = 80;
-const VIRTUAL_ROW_OVERSCAN = 10;
-
-export interface SheetVirtualRowWindow {
-  frozen: number[];
-  virtual: number[];
-  topSpacer: number;
-  bottomSpacer: number;
-  virtualized: boolean;
-}
-
-export function buildSheetRowFenwick(scrollableRows: readonly number[], rowHeights: readonly number[]): FenwickVirtualizer {
-  const fenwick = new FenwickVirtualizer(scrollableRows.length, DEFAULT_ROW_HEIGHT);
-  for (let i = 0; i < scrollableRows.length; i++) {
-    const h = rowHeights[scrollableRows[i]] ?? DEFAULT_ROW_HEIGHT;
-    if (h !== DEFAULT_ROW_HEIGHT) fenwick.setSize(i, h);
-  }
-  return fenwick;
-}
-
-export function computeSheetVirtualWindow(
-  visibleRows: readonly number[],
-  rowHeights: readonly number[],
-  frozenRows: number,
-  scrollTop: number,
-  viewportHeight: number,
-  overscan = VIRTUAL_ROW_OVERSCAN,
-  fenwick?: FenwickVirtualizer,
-): SheetVirtualRowWindow {
-  const frozen: number[] = [];
-  const scrollable: number[] = [];
-  let frozenHeight = COL_HEADER_HEIGHT;
-  for (const rowIdx of visibleRows) {
-    if (rowIdx < frozenRows) {
-      frozen.push(rowIdx);
-      frozenHeight += rowHeights[rowIdx] ?? DEFAULT_ROW_HEIGHT;
-    } else {
-      scrollable.push(rowIdx);
-    }
-  }
-  if (viewportHeight <= 0 || scrollable.length <= VIRTUALIZE_ROW_THRESHOLD) {
-    return { frozen, virtual: scrollable, topSpacer: 0, bottomSpacer: 0, virtualized: false };
-  }
-  const tree = fenwick ?? buildSheetRowFenwick(scrollable, rowHeights);
-  const effectiveViewport = Math.max(200, viewportHeight - frozenHeight);
-  const range = tree.visibleRange(Math.max(0, scrollTop), effectiveViewport, overscan);
-  const virtual = range.end >= range.start ? scrollable.slice(range.start, range.end + 1) : [];
-  return {
-    frozen,
-    virtual,
-    topSpacer: range.startOffset,
-    bottomSpacer: Math.max(0, range.totalSize - range.endOffset),
-    virtualized: true,
-  };
-}
+const EMPTY_FORMULA_HIGHLIGHTS: FormulaRefHighlight[] = [];
 
 type EditingState = {
   sheetId: number;
@@ -355,7 +260,9 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
         if (data && Array.isArray(data.sheets)) return data;
       }
       try {
-        return await sheetsApi.get(sheetId, userId);
+        const next = await sheetsApi.get(sheetId, userId);
+        const current = qc.getQueryData<SheetSnapshot>(workbookQueryKey);
+        return current && !shouldApplyWorksheetResponse(current.workbookRevision, next.workbookRevision) ? current : next;
       } catch (err) {
         if (isOfflineOrNetworkError(err)) {
           const existing = qc.getQueryData<SheetSnapshot>(workbookQueryKey);
@@ -501,19 +408,24 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
   const colHeaderRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectingRef = useRef(false);
-  const selectionFrameRef = useRef<number | null>(null);
-  const selectionPointRef = useRef<SheetPoint | null>(null);
-  const flushSelectionPoint = useCallback(() => {
-    if (selectionFrameRef.current !== null) cancelAnimationFrame(selectionFrameRef.current);
-    selectionFrameRef.current = null;
-    const point = selectionPointRef.current;
-    selectionPointRef.current = null;
-    if (point) setSelection(current => current.focus.row === point.row && current.focus.col === point.col ? current : {...current, focus:point});
-  }, []);
-  const queueSelectionPoint = useCallback((point:SheetPoint) => {
-    selectionPointRef.current = point;
-    if (selectionFrameRef.current === null) selectionFrameRef.current = requestAnimationFrame(flushSelectionPoint);
-  }, [flushSelectionPoint]);
+  const selectionDragRef = useRef<ReturnType<typeof createSelectionScheduler> | null>(null);
+  if (!selectionDragRef.current) {
+    selectionDragRef.current = createSelectionScheduler(
+      point => setSelection(current => sameSelectionPoint(current.focus, point) ? current : { ...current, focus: point }),
+      callback => requestAnimationFrame(callback),
+      id => cancelAnimationFrame(id),
+    );
+  }
+  const fillDragRef = useRef<ReturnType<typeof createSelectionScheduler> | null>(null);
+  if (!fillDragRef.current) {
+    fillDragRef.current = createSelectionScheduler(
+      point => setFillTarget(current => sameSelectionPoint(current, point) ? current : point),
+      callback => requestAnimationFrame(callback),
+      id => cancelAnimationFrame(id),
+    );
+  }
+  const flushSelectionPoint = useCallback(() => { selectionDragRef.current!.flush(); }, []);
+  const queueSelectionPoint = useCallback((point: SheetPoint) => { selectionDragRef.current!.queue(point); }, []);
   const fillingRef = useRef(false);
   const internalClipboard = useRef<{ token: string; sheetId: number; bounds: { top: number; left: number; bottom: number; right: number }; cells: { dr: number; dc: number; raw: string; style?: SheetCellStyle }[] } | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -651,16 +563,23 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
     const stop = () => {
       flushSelectionPoint();
       selectingRef.current = false;
+      if (fillingRef.current) {
+        fillingRef.current = false;
+        fillDragRef.current!.reset();
+        setFillTarget(null);
+      }
     };
     window.addEventListener("pointerup", stop);
     window.addEventListener("pointercancel", stop);
     return () => {
       window.removeEventListener("pointerup", stop);
       window.removeEventListener("pointercancel", stop);
-      if (selectionFrameRef.current !== null) cancelAnimationFrame(selectionFrameRef.current);
-      selectionPointRef.current = null;
+      selectionDragRef.current!.reset();
+      fillDragRef.current!.reset();
+      selectingRef.current = false;
+      fillingRef.current = false;
     };
-  }, [flushSelectionPoint]);
+  }, [flushSelectionPoint, sheetId, activeSheetId]);
 
   useEffect(() => {
     if (!moreMenuOpen) return;
@@ -843,6 +762,11 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
     [activeSheet?.conditionalFormats, gridMap.cellByKey, activeEvalMap],
   );
 
+  const cellPresentation = useMemo(() => activeSheet ? createCellPresentationCache({
+    sheet: activeSheet, cells: gridMap.cellByKey, values: activeEvalMap,
+    visualBounds: visualCondBounds, canEdit, userId, role,
+  }) : null, [activeSheet, gridMap.cellByKey, activeEvalMap, visualCondBounds, canEdit, userId, role]);
+
   const formulaInspection = useMemo(
     () => (editing && !formulaDismissed ? inspectFormulaCaret(editing.value, formulaCaret) : ({ mode: "none" } as const)),
     [editing, formulaCaret, formulaDismissed],
@@ -875,9 +799,9 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
   );
 
   const formulaHighlights = useMemo(() => {
-    if (!activeSheet) return [];
+    if (!activeSheet) return EMPTY_FORMULA_HIGHLIGHTS;
     const formulaText = editing ? editing.value : (focusedCell?.raw ?? "");
-    if (!formulaText.startsWith("=")) return [];
+    if (!formulaText.startsWith("=")) return EMPTY_FORMULA_HIGHLIGHTS;
     const targetSheetId = editing ? editing.sheetId : activeSheet.id;
     return extractFormulaReferences(formulaText, targetSheetId, sheets).filter((h) => h.sheetId === activeSheet.id);
   }, [activeSheet, editing, focusedCell?.raw, sheets]);
@@ -1479,17 +1403,18 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
     await commitCellEdits(edits);
   };
 
-  const handleWorksheetPatch = async (wid: number, patch: Parameters<typeof sheetsApi.updateWorksheet>[3]) => {
+  const handleWorksheetPatch = async (wid: number, patch: Parameters<typeof sheetsApi.updateWorksheet>[3], onSaved?: (worksheet: SheetWorksheet) => void) => {
     if (!canEdit) return false;
     setSavingCount((n) => n + 1);
     setErrorMessage("");
     try {
       const res = await sheetsApi.updateWorksheet(sheetId, wid, userId, patch);
       qc.setQueryData<SheetSnapshot>(workbookQueryKey, (old) => {
-        if (!old) return old;
+        if (!old || !shouldApplyWorksheetResponse(old.workbookRevision, res.workbookRevision)) return old;
         const nextSheets = old.sheets.map((s) => (s.id === wid ? res.worksheet : s)).sort((a, b) => a.pos - b.pos || a.id - b.id);
         return { ...old, workbookRevision: Math.max(old.workbookRevision, res.workbookRevision), sheets: nextSheets };
       });
+      onSaved?.(res.worksheet);
       return true;
     } catch (err) {
       if (err instanceof ApiError && err.status === 409 && err.code === "merge_overlap_conflict" && patch.mergeOp) {
@@ -2332,33 +2257,19 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
   };
 
   if (meta.isPending) {
-    return <div className="grid flex-1 place-items-center text-[13px] text-[#8f959e]">{("正在加载电子表格…")}</div>;
+    return <ViewState layout="page" title="正在加载电子表格…" />;
   }
   if (meta.isError || !meta.data) {
-    return (
-      <div className="grid flex-1 place-items-center px-6 text-center">
-        <div>
-          <p className="text-[14px] text-[#1f2329]">{("无法打开该表格，可能已删除或暂无访问权限。")}</p>
-          <a href="#/" className="mt-4 inline-block rounded-md border px-4 py-1.5 text-[13px] hover:bg-[#f2f3f5]">{("返回主页")}</a>
-        </div>
-      </div>
-    );
+    return <ViewState layout="page" variant="error" title="无法打开该表格" description="表格可能已删除，或你暂无访问权限。" action={<a href="#/" className={`${formButton} border border-ui-border bg-ui-panel text-ui-text hover:border-ui-accent hover:text-ui-accent`}>返回主页</a>} />;
   }
   if (meta.data.kind !== "sheet") {
     return <ResourceTypeNotice id={sheetId} kind={meta.data.kind} verified={!meta.isFetching} />;
   }
-  if (workbook.isPending || !activeSheet) {
-    return <div className="grid flex-1 place-items-center text-[13px] text-[#8f959e]">{("正在加载工作表数据…")}</div>;
+  if (workbook.isPending || (!activeSheet && !workbook.isError)) {
+    return <ViewState layout="page" title="正在加载工作表数据…" />;
   }
   if (workbook.isError || !workbook.data) {
-    return (
-      <div className="grid flex-1 place-items-center px-6 text-center">
-        <div>
-          <p className="text-[14px] text-destructive">{("加载工作簿失败，请刷新后重试。")}</p>
-          <button type="button" onClick={() => void workbook.refetch()} className="mt-3 rounded-md border px-4 py-1.5 text-[13px]">{("重试")}</button>
-        </div>
-      </div>
-    );
+    return <ViewState layout="page" variant="error" title="加载工作簿失败" description="请检查网络连接，然后重试。" action={<button type="button" onClick={() => void workbook.refetch()} className={`${formButton} ${primaryButton}`}>重新加载</button>} />;
   }
 
   const folderCrumbs = (ancestors.data ?? []).filter((item) => item.id !== sheetId);
@@ -2536,7 +2447,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
   };
 
   return (
-    <div className={`relative flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-white text-[#1f2329] ${fullscreen ? "fixed inset-0 z-50" : "h-dvh"}`} data-sheet-page={sheetId}>
+    <div className={`motion-safe:animate-content-enter relative flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-white text-[#1f2329] ${fullscreen ? "fixed inset-0 z-50" : "h-dvh"}`} data-sheet-page={sheetId}>
       {/* Workbook identity, save status and collaboration actions. */}
       <header data-sheet-header className="flex h-14 min-w-0 shrink-0 items-center gap-2 border-b border-ui-border bg-white pl-14 pr-2 sm:gap-2.5 sm:pr-4 md:pl-3">
         <button type="button" aria-label={("返回主页")} title={("返回主页")} onClick={() => go("#/")} className="hidden size-8 shrink-0 place-items-center rounded-md text-[#646a73] hover:bg-[#f2f3f5] sm:grid">
@@ -2648,7 +2559,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
             <SheetMore size={18} />
           </button>
           <MenuPresence>{moreMenuOpen && (
-            <div role="menu" className="folio-menu absolute right-0 top-10 z-50 w-44 rounded-md border border-[#dee0e3] bg-white py-1 text-[13px] shadow-lg">
+            <div role="menu" className="ui-menu absolute right-0 top-10 z-50 w-44 rounded-md border border-[#dee0e3] bg-white py-1 text-[13px] shadow-lg">
               {canEdit && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); fileInputRef.current?.click(); }} className="flex h-9 w-full items-center px-3 text-left hover:bg-[#f2f3f5]">{("导入 XLSX")}</button>}
               {canDownload && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); handleExportXlsx(); }} className="flex h-9 w-full items-center px-3 text-left hover:bg-[#f2f3f5]">{("导出 XLSX")}</button>}
               {canDownload && <button type="button" role="menuitem" data-sheet-print-trigger onClick={() => { setMoreMenuOpen(false); setPrintOpen(true); }} className="flex h-9 w-full items-center gap-2 px-3 text-left hover:bg-[#f2f3f5]"><Printer size={14} />{("打印 / 导出 PDF")}</button>}
@@ -2997,20 +2908,21 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
         onCopy={handleCopy}
         onPaste={(e) => void handlePaste(e)}
         onPointerUp={() => {
+          flushSelectionPoint();
           selectingRef.current = false;
           if (fillingRef.current) {
             fillingRef.current = false;
-            if (fillTarget) {
-              void commitFillHandle(fillTarget);
-              setFillTarget(null);
-            }
+            const finalPoint = fillDragRef.current!.flush();
+            fillDragRef.current!.reset();
+            if (finalPoint) void commitFillHandle(finalPoint);
+            setFillTarget(null);
           }
         }}
         className="relative z-[1] min-h-0 min-w-0 flex-1 select-none overflow-auto bg-transparent outline-none"
       >
         <div className="relative w-max min-w-full origin-top-left" style={zoom === 100 ? undefined : { zoom: `${zoom}%` }}>
           {/* Column Headers Row */}
-          <div role="row" className="sticky top-0 z-30 flex bg-[#f5f6f7]" style={{ height: COL_HEADER_HEIGHT }}>
+          <div role="row" className="sticky top-0 z-30 flex h-[24px] bg-[#f5f6f7]">
             <div
               className="sticky left-0 z-40 shrink-0 border-b border-r border-[#dfe2e6] bg-[#f5f6f7]"
               style={{ width: ROW_HEADER_WIDTH, height: COL_HEADER_HEIGHT }}
@@ -3252,15 +3164,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                   const style = cell?.style ?? {};
                   const ev = activeEvalMap[key];
                   const cellSparkline = sparklineByCellKey.get(key);
-                  const cellImage =
-                    ev?.kind === "image" && isSafeSheetImageUrl(ev.url)
-                      ? { url: ev.url, alt: ev.alt, mode: ev.mode ?? 1 }
-                      : null;
-                  const condStyle = evaluateSheetConditionalFormat(cell?.raw ?? "", ev, activeSheet.conditionalFormats, rowIdx, colIdx);
-                  const visualCond = evaluateSheetVisualCondFormat(cell?.raw ?? "", ev, activeSheet.conditionalFormats, rowIdx, colIdx, visualCondBounds);
-                  const dropdownRule = canEdit ? findSheetDropdown(activeSheet.validations, rowIdx, colIdx) : null;
-                  const valState = evaluateSheetValidation(cell?.raw ?? "", activeSheet.validations, rowIdx, colIdx);
-                  const protState = isSheetCellProtected(activeSheet.protectedRanges, rowIdx, colIdx, userId, role);
+                  const { cellImage, condStyle, visualCond, dropdownRule, valState, protState } = cellPresentation!.get(rowIdx, colIdx);
                   const cellUnresolvedComments = unresolvedCommentsByCellKey.get(key);
                   const isDropdownOpen =
                     dropdownCell?.sheetId === activeSheet.id && dropdownCell.row === rowIdx && dropdownCell.col === colIdx;
@@ -3377,13 +3281,19 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                             return;
                           }
                           setStatusMessage("");
+                          selectionDragRef.current!.reset(point);
                           selectingRef.current = true;
-                          setSelection(e.shiftKey ? { ...selection, focus: point } : { anchor: point, focus: point });
+                          const extendSelection = e.shiftKey;
+                          setSelection(current => {
+                            const anchor = extendSelection ? current.anchor : point;
+                            return sameSelectionPoint(current.anchor, anchor) && sameSelectionPoint(current.focus, point)
+                              ? current : { anchor, focus: point };
+                          });
                           gridRef.current?.focus({ preventScroll: true });
                         }}
                         onPointerEnter={(e) => {
                           if (fillingRef.current) {
-                            setFillTarget(point);
+                            fillDragRef.current!.queue(point);
                           } else if (selectingRef.current && e.buttons) {
                             queueSelectionPoint(point);
                           }
@@ -3622,7 +3532,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                                 aria-label="下拉选项"
                                 data-sheet-dropdown-menu={key}
                                 onPointerDown={(evMenu) => evMenu.stopPropagation()}
-                                className="folio-menu absolute left-0 top-full z-50 mt-0.5 max-h-48 min-w-[120px] overflow-y-auto bg-ui-panel"
+                                className="ui-menu absolute left-0 top-full z-50 mt-0.5 max-h-48 min-w-[120px] overflow-y-auto bg-ui-panel"
                               >
                                 {(dropdownRule.options ?? []).map((opt) => {
                                   const isSelected = dropdownValues(cell?.raw ?? "", dropdownRule).includes(opt);
@@ -3679,8 +3589,10 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                             onPointerDown={(evHandle) => {
                               evHandle.stopPropagation();
                               evHandle.preventDefault();
+                              selectionDragRef.current!.reset();
+                              fillDragRef.current!.reset(point);
                               fillingRef.current = true;
-                              setFillTarget(point);
+                              setFillTarget(current => sameSelectionPoint(current, point) ? current : point);
                             }}
                             className="absolute -bottom-[3px] -right-[3px] z-20 size-2 cursor-crosshair border border-white bg-[#1677ff]"
                           />
@@ -3709,10 +3621,12 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
               setActivePanel("charts");
             }}
             onUpdateChart={async (updated) => {
-              const cur = activeSheet.charts ?? [];
-              const saved = await handleWorksheetPatch(activeSheet.id, { charts: cur.map((c) => (c.id === updated.id ? updated : c)) });
-              if (!saved) return false;
-              return qc.getQueryData<SheetSnapshot>(workbookQueryKey)?.sheets.find(sheet => sheet.id === activeSheet.id)?.charts?.find(chart => chart.id === updated.id) ?? false;
+              const cur = qc.getQueryData<SheetSnapshot>(workbookQueryKey)?.sheets.find(sheet => sheet.id === activeSheet.id)?.charts ?? activeSheet.charts ?? [];
+              let savedChart: SheetChart | false = false;
+              const saved = await handleWorksheetPatch(activeSheet.id, { charts: cur.map((c) => (c.id === updated.id ? updated : c)) }, (worksheet) => {
+                savedChart = worksheet.charts?.find(chart => chart.id === updated.id) ?? false;
+              });
+              return saved ? savedChart : false;
             }}
             onDeleteChart={(chartId) => {
               const cur = activeSheet.charts ?? [];
@@ -3953,7 +3867,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
           role="menu"
           data-sheet-cell-context-menu
           style={{ left: cellContextMenu.x, top: cellContextMenu.y }}
-          className="folio-menu fixed z-[130] w-52 rounded-lg border border-[#dee0e3] bg-white py-1 text-[13px] text-[#1f2329] shadow-[0_8px_28px_rgba(31,35,41,0.16)]"
+          className="ui-menu fixed z-[130] w-52 rounded-lg border border-[#dee0e3] bg-white py-1 text-[13px] text-[#1f2329] shadow-[0_8px_28px_rgba(31,35,41,0.16)]"
         >
           <button
             type="button"

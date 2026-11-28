@@ -1,3 +1,4 @@
+import { ViewState } from "./ui/view-state";
 import { DialogBackdrop } from "./ui/dialog-motion";
 import { MenuPresence } from "./ui/menu-motion";
 import { DialogSurface } from "./ui/dialog-motion";
@@ -29,7 +30,7 @@ import {
   HelpIcon,
   LinkIcon,
   SettingIcon,
-} from "./folio-icons";
+} from "./resource-icons";
 import { Select } from "./select";
 import { Check, FolderTree, Lock, QrCode, Users, X } from "./icons";
 
@@ -598,12 +599,15 @@ export function ShareDialog({
               </div>
             </header>
             {info.isPending && (
-              <p className="px-4 py-2 text-[13px] text-subtle">{"正在加载分享设置…"}</p>
+              <ViewState variant="loading" layout="inline" title="正在加载分享设置…" />
             )}
             {info.isError && (
-              <p role="alert" className="px-4 py-2 text-[13px] text-destructive">
-                {"加载分享设置失败，请关闭后重试。"}
-              </p>
+              <ViewState
+                variant="error"
+                layout="inline"
+                title="加载分享设置失败"
+                description="加载分享设置失败，请关闭后重试。"
+              />
             )}
             {info.data && !info.isError && (
               <>
@@ -794,7 +798,7 @@ export function ShareDialog({
                           id={listId}
                           role="listbox"
                           aria-label={"协作者建议"}
-                          className="folio-menu absolute left-0 right-0 top-[38px] z-10 max-h-52 overflow-y-auto rounded-md border bg-surface p-1 shadow-lg"
+                          className="ui-menu absolute left-0 right-0 top-[38px] z-10 max-h-52 overflow-y-auto rounded-md border bg-surface p-1 shadow-lg"
                         >
                           {candidates.map((member, i) => (
                             <div
@@ -930,9 +934,12 @@ export function ShareDialog({
                   </div>
                 )}
                 {err && (
-                  <p role="alert" className="px-4 pt-2 text-[12px] text-destructive">
-                    {err}
-                  </p>
+                  <ViewState
+                    variant="error"
+                    layout="inline"
+                    title="协作者操作失败"
+                    description={err}
+                  />
                 )}
                 <div className="px-4 pb-6 pt-7">
                   <p className="mb-4 font-medium">{"链接分享"}</p>
@@ -968,9 +975,12 @@ export function ShareDialog({
                     />
                   </div>
                   {linkError && (
-                    <p role="alert" className="pt-2 text-[12px] text-destructive">
-                      {linkError}
-                    </p>
+                    <ViewState
+                      variant="error"
+                      layout="inline"
+                      title="链接权限修改失败"
+                      description={linkError}
+                    />
                   )}
                   {linkNotice && (
                     <p role="status" className="pt-2 text-[12px] text-subtle">
@@ -1051,9 +1061,12 @@ export function ShareDialog({
                         )}
                       </form>
                       {linkPassError && (
-                        <p role="alert" className="mt-1.5 text-[12px] text-destructive">
-                          {linkPassError}
-                        </p>
+                        <ViewState
+                          variant="error"
+                          layout="inline"
+                          title="访问密码操作失败"
+                          description={linkPassError}
+                        />
                       )}
                       {linkPassNotice && (
                         <p role="status" className="mt-1.5 text-[12px] text-primary">
@@ -1113,9 +1126,12 @@ export function ShareDialog({
                   </div>
                 )}
                 {copyError && url && (
-                  <p role="alert" className="bg-sidebar px-4 pb-3 text-[12px] text-destructive">
-                    {"复制失败，请手动选择链接。"}
-                  </p>
+                  <ViewState
+                    variant="error"
+                    layout="inline"
+                    title="复制失败"
+                    description="请手动选择链接。"
+                  />
                 )}
               </>
             )}

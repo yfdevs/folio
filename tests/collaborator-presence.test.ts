@@ -1,10 +1,11 @@
+import { createApp } from "../apps/server/src/app";
 import { expect, test } from "vite-plus/test";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
 import * as Y from "yjs";
-import { createWorkspaceApi } from "../apps/server/src/workspace-api";
+import { createWorkspaceApi } from "../apps/server/src/workspace/api";
 
 interface Collaborator {
   userId: number;
@@ -34,9 +35,7 @@ async function withPresence(
     if (!docs.has(id)) docs.set(id, new Y.Doc());
     return { doc: docs.get(id)! };
   });
-  const server = createServer((req, res) => {
-    void api.handle(req, res);
-  });
+  const server = createServer(createApp({ projectRoot: process.cwd(), workspace: api }));
   api.install(server);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");

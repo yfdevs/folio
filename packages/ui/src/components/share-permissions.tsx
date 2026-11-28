@@ -2,7 +2,7 @@ import { subtleButton, formButton } from "./ui/control-styles";
 
 import { ApiError, type DocMeta, type Role } from "../lib/api";
 import { X } from "./icons";
-import { HelpIcon } from "./folio-icons";
+import { HelpIcon } from "./resource-icons";
 import { Select } from "./select";
 import type { RefObject } from "react";
 

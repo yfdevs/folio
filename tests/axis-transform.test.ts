@@ -4,7 +4,7 @@ import {
   rewriteAxisFormula,
   moveAxisRange,
   type AxisChange,
-} from "../apps/server/src/axis-transform";
+} from "../apps/server/src/workspace/axis-transform";
 const target = { id: 1, title: "Sheet1" };
 test("structural references track absolute, ranged, whole-axis and cross-sheet addresses without changing strings", () => {
   const insert: AxisChange = { axis: "row", kind: "insert", index: 1, count: 2 };

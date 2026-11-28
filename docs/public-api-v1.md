@@ -15,9 +15,9 @@ pnpm add ../folio/packages/client
 ```
 
 ```ts
-import { createFolioClient } from "@folio/client";
+import { createClient } from "@folio/client";
 
-const api = createFolioClient({
+const api = createClient({
   baseUrl: "http://localhost:3001",
   room: "你的房间标识",
   userId: 90001,
@@ -92,12 +92,14 @@ X-Folio-User-Id: 90001
 
 ## 并发、重试和边界
 
-重置单个工作表可调用 `resetWorksheet(id, { expectedRevision, template: 'blank' })`，HTTP 路径为 `POST /worksheets/{id}/reset`；`template: 'showcase'` 填入功能演示（至少 36 行、14 列）。默认 100 行、26 列，也可指定 rowCount / columnCount。它保留工作表 ID、名称和排序，清空该表旧内容、格式、验证、图表和评论，不修改其他工作表；每次重置都生成新的行列 ID，避免旧编辑请求误写新数据。重置不是幂等操作，超时后先读取确认状态；需要恢复时，应事先 createVersion 保存版本。
+重置单个工作表可调用 `resetWorksheet(id, { expectedRevision, template: 'blank' })`，HTTP 路径为 `POST /worksheets/{id}/reset`。默认 100 行、26 列，也可指定 rowCount / columnCount。它保留工作表 ID、名称和排序，清空该表旧内容、格式、验证、图表和评论，不修改其他工作表；每次重置都生成新的行列 ID，避免旧编辑请求误写新数据。重置不是幂等操作，超时后先读取确认状态；需要恢复时，应事先 createVersion 保存版本。
 
 - 单元格精确并发检查使用 `expectedRevision`；表格范围或记录修改可使用 `expectedWorksheetRevision`。不传时以服务端收到请求时的当前快照为基础，不保护“更早读出、稍后写回”的业务意图。
-- 批量结果中 `cells` 已保存，`conflicts` 未保存；接口不自动覆盖冲突。工作表整体版本不符返回 HTTP 409，整批不写入。其他 HTTP 错误抛出 `FolioApiError`。
+- 批量结果中 `cells` 已保存，`conflicts` 未保存；接口不自动覆盖冲突。工作表整体版本不符返回 HTTP 409，整批不写入。其他 HTTP 错误抛出 `ClientApiError`。
 - 同一次业务操作超时重试时复用 `mutationId`，不同操作使用不同 ID。服务端缓存最近 500 个批次回执；不承诺永久幂等。appendRecords 等方法的第三个参数可以传入它。
 - 记录默认第一行作为表头，空列名跳过，非空列名必须唯一。值为原始字符串，公式不返回计算后的结果。空白记录不出现在分页中；不会创建数据库主键或替你决定订单号等字段。
 - 范围必须在现有行列内，二维数组必须为矩形，每批最多 100000 个单元格、JSON 请求最多 8 MB。记录分页每页最多 1000 条。数据超出范围时，先用 updateAxes 在末尾追加行列。
 - deleteRecords 和 clearRange 清空内容，保留格式与物理行。实际删除整行应调用 updateAxes；支持中间插删并同步更新公式引用、图表、验证、合并和命名引用；无法解析的公式拒绝修改。可传 expectedRevision 防止旧结构覆盖，删除返回 backupVersionId 用于历史恢复。恢复版本会替换整个房间的工作簿。
 - 当前仍为可信内网服务，没有真实账号鉴权或 API Key；操作人头只是记录信息。浏览器跨域直连没有配置 CORS，应通过调用项目的后端或同源代理接入。
+
+客户端主入口使用 `createClient` 和 `ClientApiError`；旧名称 `createFolioClient`、`FolioApiError` 保留为兼容别名，指向同一实现。协议请求头保持兼容。

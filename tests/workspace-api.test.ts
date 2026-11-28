@@ -1,22 +1,30 @@
+import { createApp } from "../apps/server/src/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import * as Y from "yjs";
+import { seed } from "@folio/core/sheet";
 import { WebSocket } from "ws";
-import { createWorkspaceApi } from "../apps/server/src/workspace-api";
+import { createWorkspaceApi } from "../apps/server/src/workspace/api";
 import type { SheetSnapshot, SheetBatchResult } from "@folio/ui/types";
 
 test("original UI API: concurrent saves, conflict receipt, websocket revision, structural changes and version restore", async () => {
   const docs = new Map<string, Y.Doc>();
   const bridge = createWorkspaceApi((id) => {
-    if (!docs.has(id)) docs.set(id, new Y.Doc());
+    if (!docs.has(id)) {
+      const legacy = new Y.Doc();
+      seed(legacy);
+      legacy.getMap("meta").set("chart:main", "true");
+      legacy.getMap("meta").set("revenue:main", "true");
+      legacy.getMap("cells").set("main:B2", { raw: "100" });
+      legacy.getMap("cells").set("main:C2", { raw: "200" });
+      docs.set(id, legacy);
+    }
     return { doc: docs.get(id)! };
   });
-  const server = createServer((req, res) => {
-    void bridge.handle(req, res);
-  });
+  const server = createServer(createApp({ projectRoot: process.cwd(), workspace: bridge }));
   bridge.install(server);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");

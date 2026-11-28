@@ -2,6 +2,7 @@ import { defineConfig } from "vite-plus";
 import { readFileSync } from "node:fs";
 const customizedUi = new Set([
   "pages/sheet/sheet-selection-stats-bar.tsx",
+  "pages/resource-type-notice.tsx",
   "pages/sheet/sheet-column-filter.tsx",
   "pages/sheet/sheet-ai-popover.tsx",
   "pages/sheet/sheet-toolbar.tsx",
@@ -10,7 +11,7 @@ const customizedUi = new Set([
   "pages/sheet/sheet-gpu-layer.tsx",
   "components/select.tsx",
   "components/brand.tsx",
-  "components/folio-icons.tsx",
+  "components/resource-icons.tsx",
   "pages/sheet/sheet-analytics-panels.tsx",
   "pages/sheet/sheet-panels.tsx",
   "pages/sheet/sheet-history-panel.tsx",

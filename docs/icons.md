@@ -1,6 +1,6 @@
 # Solar 图标规范与检索记录
 
-Folio 的界面图标统一使用 `@iconify-icons/solar` 的 **Linear** 款式，集中从 `packages/ui/src/components/icons.tsx` 导入。资源类型的兼容名称由 `components/folio-icons.tsx` 提供，同样使用 Solar。图标在构建时打包，不依赖在线图标服务。
+Folio 的业务图标默认使用 `@iconify-icons/solar` 的 **Linear** 款式，集中从 `packages/ui/src/components/icons.tsx` 导入。表格格式工具使用该入口内经审核的 Tabler 本地图形（MIT），不得在业务组件中另行引入图标库。资源类型的兼容名称由 `components/resource-icons.tsx` 提供，同样使用 Solar。图标在构建时打包，不依赖在线图标服务。
 
 已检查工具栏、侧栏、工作表菜单、单元格下拉、弹窗、分享、文件类型、文档引用及编辑器菜单。旧 Material Symbols 依赖已移除；零散的自绘文件图标、标题图标、拖拽点、勾号、展开折叠和缩放文字按钮均已替换。
 

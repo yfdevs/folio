@@ -7,6 +7,13 @@ import { cssColorToRGBA, GpuLayer } from "../../components/gpu-canvas";
 import type { EvaluatedSheetMap } from "./workbook-engine";
 import { CHART_PALETTE, extractChartDataset, formatPivotNumber } from "./sheet-analytics";
 import { formatSheetRectA1 } from "./sheet-rules";
+import {
+  dragChartPlacement,
+  reconcileChartPlacements,
+  releasedChartPlacement,
+  settleChartPlacement,
+  type PendingChartPlacements,
+} from "./sheet-chart-placement";
 
 function formatAxisTick(n: number): string {
   const abs = Math.abs(n);
@@ -686,7 +693,7 @@ export function SheetChartOverlay({
 }) {
   const charts = sheet.charts ?? [];
   const [dragDraft, setDragDraft] = useState<SheetChart | null>(null);
-  const [pendingCharts, setPendingCharts] = useState<Record<string, SheetChart>>({});
+  const [pendingCharts, setPendingCharts] = useState<PendingChartPlacements>({});
   const cleanupDragRef = useRef<(() => void) | null>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
@@ -696,24 +703,7 @@ export function SheetChartOverlay({
   // Keep the released bounds visible until the workbook actually renders the
   // acknowledged position. Promise completion can precede the query re-render.
   useEffect(() => {
-    setPendingCharts((current) => {
-      const next = { ...current };
-      let changed = false;
-      for (const [id, pending] of Object.entries(current)) {
-        const saved = charts.find((chart) => chart.id === id);
-        if (
-          !saved ||
-          (saved.x === pending.x &&
-            saved.y === pending.y &&
-            saved.width === pending.width &&
-            saved.height === pending.height)
-        ) {
-          delete next[id];
-          changed = true;
-        }
-      }
-      return changed ? next : current;
-    });
+    setPendingCharts((current) => reconcileChartPlacements(current, charts));
   }, [charts, pendingCharts]);
 
   useEffect(() => {
@@ -754,27 +744,22 @@ export function SheetChartOverlay({
     chart: SheetChart,
     startX: number,
     startY: number,
+    pointerId: number,
   ) => {
     cleanupDragRef.current?.();
     let latest: SheetChart = chart;
     onSelectChart(chart);
     setDragDraft(chart);
 
+    // CSS zoom applies to the ancestor grid; pointer coordinates are screen pixels.
+    const element = overlayRef.current;
+    const scale =
+      element && element.offsetWidth > 0
+        ? element.getBoundingClientRect().width / element.offsetWidth || 1
+        : 1;
     const onMove = (ev: PointerEvent) => {
-      const dx = Math.round(ev.clientX - startX);
-      const dy = Math.round(ev.clientY - startY);
-      latest =
-        mode === "move"
-          ? {
-              ...chart,
-              x: Math.max(0, Math.min(20000, chart.x + dx)),
-              y: Math.max(0, Math.min(20000, chart.y + dy)),
-            }
-          : {
-              ...chart,
-              width: Math.max(260, Math.min(1200, chart.width + dx)),
-              height: Math.max(200, Math.min(800, chart.height + dy)),
-            };
+      if (ev.pointerId !== pointerId) return;
+      latest = dragChartPlacement(chart, mode, ev.clientX - startX, ev.clientY - startY, scale);
       setDragDraft(latest);
     };
 
@@ -784,40 +769,33 @@ export function SheetChartOverlay({
       window.removeEventListener("pointercancel", cancel);
       cleanupDragRef.current = null;
     };
-    const cancel = () => {
+    const cancel = (ev: PointerEvent) => complete(ev, true);
+    const finish = (ev: PointerEvent) => complete(ev, false);
+    const complete = (ev: PointerEvent, cancelled: boolean) => {
+      if (ev.pointerId !== pointerId) return;
+      // pointerup can carry a final position without a preceding pointermove.
+      if (!cancelled) onMove(ev);
       cleanup();
-      setDragDraft(null);
-    };
-    const finish = () => {
-      cleanup();
-      if (
-        latest.x !== chart.x ||
-        latest.y !== chart.y ||
-        latest.width !== chart.width ||
-        latest.height !== chart.height
-      ) {
-        const submitted = latest;
-        setPendingCharts((current) => ({ ...current, [submitted.id]: submitted }));
-        void onUpdateChart(submitted).then(
-          (saved) => {
-            setPendingCharts((current) => {
-              // An older save must not replace a newer drag of the same chart.
-              if (current[submitted.id] !== submitted) return current;
-              const next = { ...current };
-              if (saved) next[submitted.id] = saved;
-              else delete next[submitted.id];
-              return next;
-            });
-          },
-          () => {
-            setPendingCharts((current) => {
-              if (current[submitted.id] !== submitted) return current;
-              const next = { ...current };
-              delete next[submitted.id];
-              return next;
-            });
-          },
-        );
+      const submitted = releasedChartPlacement(chart, latest, cancelled);
+      if (submitted) {
+        const request = {};
+        setPendingCharts((current) => ({
+          ...current,
+          [submitted.id]: { placement: submitted, request, saved: false },
+        }));
+        // Also route synchronous callback failures through the rollback path.
+        void Promise.resolve()
+          .then(() => onUpdateChart(submitted))
+          .then(
+            (saved) =>
+              setPendingCharts((current) =>
+                settleChartPlacement(current, submitted.id, request, saved),
+              ),
+            () =>
+              setPendingCharts((current) =>
+                settleChartPlacement(current, submitted.id, request, false),
+              ),
+          );
       }
       setDragDraft(null);
     };
@@ -844,10 +822,10 @@ export function SheetChartOverlay({
             : pending
               ? {
                   ...rawChart,
-                  x: pending.x,
-                  y: pending.y,
-                  width: pending.width,
-                  height: pending.height,
+                  x: pending.placement.x,
+                  y: pending.placement.y,
+                  width: pending.placement.width,
+                  height: pending.placement.height,
                 }
               : rawChart;
         const isSelected = selectedChartId === chart.id;
@@ -884,7 +862,7 @@ export function SheetChartOverlay({
                   return;
                 e.stopPropagation();
                 e.preventDefault();
-                startDrag("move", chart, e.clientX, e.clientY);
+                startDrag("move", chart, e.clientX, e.clientY, e.pointerId);
               }}
               className={`flex h-9 shrink-0 touch-none items-center justify-between gap-2 border-b border-[#eff0f1] bg-[#fafbfc] px-3 ${
                 canEdit ? "cursor-grab active:cursor-grabbing" : ""
@@ -942,7 +920,7 @@ export function SheetChartOverlay({
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
-                  startDrag("resize", chart, e.clientX, e.clientY);
+                  startDrag("resize", chart, e.clientX, e.clientY, e.pointerId);
                 }}
                 className="absolute bottom-0 right-0 size-4 touch-none cursor-nwse-resize text-[#b8bec7] hover:text-ui-accent"
               >
