@@ -68,7 +68,8 @@ import solarPaintBrush from "@iconify-icons/solar/paint-brush-linear";
 import solarPaintBucket from "@iconify-icons/solar/paint-bucket-linear";
 import solarPalette from "@iconify-icons/solar/palette-linear";
 import solarPaperclip from "@iconify-icons/solar/paperclip-linear";
-import solarParagraphSpacing from "@iconify-icons/solar/paragraph-spacing-linear";
+import solarReply2 from "@iconify-icons/solar/reply-2-linear";
+import solarPaintRoller from "@iconify-icons/solar/paint-roller-linear";
 import solarPen from "@iconify-icons/solar/pen-linear";
 import solarPenNewSquare from "@iconify-icons/solar/pen-new-square-linear";
 import solarPin from "@iconify-icons/solar/pin-linear";
@@ -125,11 +126,18 @@ export type AppIconProps = Omit<IconProps, "icon"> & { size?: number | string };
 export function createIcon(data: IconifyIcon, tint?: string) {
   // Local, bundled SVG data is immutable. Reuse the glyph subtree so Iconify's
   // TrustedHTML conversion cannot replace every path on unrelated sheet updates.
-  const glyph = <g dangerouslySetInnerHTML={{ __html: data.body }} />;
+  const glyph = (
+    <g
+      dangerouslySetInnerHTML={{
+        __html: data.body.replace(/stroke-width="[\d.]+"/g, 'stroke-width="inherit"'),
+      }}
+    />
+  );
   const Component = forwardRef<SVGSVGElement, AppIconProps>(
-    ({ size = 18, strokeWidth: _strokeWidth, color, ...props }, ref) => (
+    ({ size = 18, strokeWidth = 1.5, color, ...props }, ref) => (
       <svg
         data-icon-family="solar"
+        strokeWidth={strokeWidth}
         ref={ref}
         xmlns="http://www.w3.org/2000/svg"
         viewBox={`0 0 ${data.width ?? 16} ${data.height ?? 16}`}
@@ -197,6 +205,7 @@ export const Heading8 = /* @__PURE__ */ createIcon(solarTextHeading);
 export const Heading9 = /* @__PURE__ */ createIcon(solarTextHeading);
 export const Highlighter = /* @__PURE__ */ createIcon(solarHighlighter);
 export const FontColor = /* @__PURE__ */ createIcon(solarText);
+export const PaintRoller = /* @__PURE__ */ createIcon(solarPaintRoller);
 export const PaintBucket = /* @__PURE__ */ createIcon(solarPaintBucket);
 export const History = /* @__PURE__ */ createIcon(solarHistory);
 export const Home = /* @__PURE__ */ createIcon(solarHome2);
@@ -265,7 +274,7 @@ export const Users = /* @__PURE__ */ createIcon(solarUsersGroupRounded);
 export const Volume2 = /* @__PURE__ */ createIcon(solarVolumeLoud);
 export const Wand2 = /* @__PURE__ */ createIcon(solarMagicStick3);
 export const Workflow = /* @__PURE__ */ createIcon(solarDiagramUp);
-export const WrapText = /* @__PURE__ */ createIcon(solarParagraphSpacing);
+export const WrapText = /* @__PURE__ */ createIcon(solarReply2);
 export const X = /* @__PURE__ */ createIcon(solarCloseSquare);
 export const SidebarClose = /* @__PURE__ */ createIcon(solarSidebarClose);
 export const Folder = /* @__PURE__ */ createIcon(solarFolder);

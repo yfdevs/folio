@@ -3,6 +3,9 @@ export const controlFocus =
 export const toolbarIcon = `grid size-7 shrink-0 place-items-center rounded-md text-ui-muted enabled:hover:bg-ui-hover enabled:hover:text-ui-accent enabled:active:bg-ui-pressed ${controlFocus}`;
 export const utilityIcon =
   "grid size-7 shrink-0 place-items-center rounded-md border border-ui-border bg-ui-panel text-ui-muted outline-none transition-colors duration-100 ease-out enabled:hover:border-ui-accent enabled:hover:bg-ui-hover enabled:hover:text-ui-accent enabled:active:bg-ui-pressed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none";
+export const compactUtilityIcon = utilityIcon
+  .replace("size-7", "size-[22px]")
+  .replace("rounded-md", "rounded-[4px]");
 export const toolbarAction = `flex h-[50px] min-w-11 shrink-0 flex-col items-center justify-center gap-1 rounded-md px-2 text-xs leading-4 text-ui-muted enabled:hover:bg-ui-hover enabled:hover:text-ui-accent enabled:active:bg-ui-pressed ${controlFocus}`;
 export const menuPanel =
   "folio-menu fixed z-[120] max-h-[min(360px,80dvh)] overflow-y-auto overscroll-contain bg-white";

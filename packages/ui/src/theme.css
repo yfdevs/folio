@@ -179,6 +179,24 @@
 }
 
 /* Reserve only four pixels for horizontal scrolling; two toolbar rows still fit. */
+.folio-format-tools svg[data-icon-family="solar"] {
+  stroke-width: 1.25;
+}
+.folio-format-tools svg[data-icon-family="solar"] :is(path, rect, line, polyline, circle, ellipse) {
+  vector-effect: non-scaling-stroke;
+}
+[data-sheet-format-row] button[data-sheet-tool] {
+  position: relative;
+  width: 24px;
+  height: 24px;
+}
+[data-sheet-format-row] button[data-sheet-tool] > svg {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 [data-sheet-toolbar] {
   scrollbar-width: auto;
   scrollbar-color: auto;

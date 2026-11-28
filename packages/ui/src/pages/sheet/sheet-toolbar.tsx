@@ -1,7 +1,7 @@
 import { ColorPalette } from "../../components/ui/color-palette";
 import { cn } from "../../lib/utils";
 import { Tooltip } from "../../components/ui/tooltip";
-import { ColorToolIcon } from "../../components/ui/color-tool-icon";
+import { ColorToolIcon, ColorToolIndicator } from "../../components/ui/color-tool-icon";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MenuPortal } from "../../components/ui/menu-motion";
 import type { SheetCellStyle, SheetNumFmt, SheetWorksheet } from "../../lib/api";
@@ -28,7 +28,6 @@ import {
   Filter,
   FoldHorizontal,
   FoldVertical,
-  Grid2X2,
   History,
   Image as ImageIcon,
   Italic,
@@ -51,6 +50,7 @@ import {
   Sparkles,
   Strikethrough,
   TableProperties,
+  Table2,
   Tag,
   Trash2,
   Underline,
@@ -61,6 +61,7 @@ import { blue, slate, red, green } from "@radix-ui/colors";
 import {
   toolbarIcon,
   utilityIcon,
+  compactUtilityIcon,
   toolbarAction,
   menuPanel,
   menuItem,
@@ -484,9 +485,9 @@ export function SheetTabsBar({
               aria-label={"新建工作表"}
               data-sheet-add-tab
               onClick={onCreateSheet}
-              className={`${utilityIcon} ml-0.5 border-dashed`}
+              className={`${compactUtilityIcon} ml-0.5 border-dashed`}
             >
-              <Plus size={18} />
+              <Plus size={14} />
             </button>
           </Tooltip>
         )}
@@ -499,10 +500,10 @@ export function SheetTabsBar({
 
             aria-label={"展开工具栏"}
             onClick={onToggleToolbarCollapsed}
-            className={utilityIcon}
+            className={compactUtilityIcon}
             aria-expanded={false}
           >
-            <ChevronDown size={18} />
+            <ChevronDown size={14} />
           </button>
         </Tooltip>
       )}
@@ -512,10 +513,10 @@ export function SheetTabsBar({
 
           aria-label={fullscreen ? "退出全屏" : "全屏显示"}
           onClick={onToggleFullscreen}
-          className={cn(`${utilityIcon} ${fullscreen ? selectedControl : ""}`)}
+          className={cn(`${compactUtilityIcon} ${fullscreen ? selectedControl : ""}`)}
           aria-pressed={fullscreen}
         >
-          {fullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+          {fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
         </button>
       </Tooltip>
     </div>
@@ -1290,7 +1291,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
 
       <span aria-hidden="true" className="mx-2 h-7 w-px shrink-0 self-center bg-ui-border/70" />
 
-      <div className="flex shrink-0 flex-col gap-0.5 px-0.5">
+      <div className="folio-format-tools flex shrink-0 flex-col gap-0.5 px-0.5">
         <div className="flex h-7 items-center gap-1 text-[12px] text-ui-muted">
           <div className="relative">
             <button
@@ -1346,34 +1347,26 @@ export function SheetToolbar(props: SheetToolbarProps) {
                 }`,
               )}
             >
-              <Grid2X2 size={18} />
+              <Table2 size={18} />
               <ChevronDown size={12} className="text-ui-muted" />
             </button>
           </Tooltip>
         </div>
-        <div className="flex items-center gap-0.5">
+        <div data-sheet-format-row className="flex h-7 items-center gap-0.5">
           {iconBtn(
             "粗体",
             !!activeStyle.bold,
             !canEdit,
             () => onStylePatch({ bold: !activeStyle.bold }),
-            <Bold size={18} />,
+            <Bold size={16} />,
             "bold",
-          )}
-          {iconBtn(
-            "删除线",
-            !!activeStyle.strike,
-            !canEdit,
-            () => onStylePatch({ strike: !activeStyle.strike }),
-            <Strikethrough size={18} />,
-            "strike",
           )}
           {iconBtn(
             "斜体",
             !!activeStyle.italic,
             !canEdit,
             () => onStylePatch({ italic: !activeStyle.italic }),
-            <Italic size={18} />,
+            <Italic size={16} />,
             "italic",
           )}
           {iconBtn(
@@ -1381,10 +1374,19 @@ export function SheetToolbar(props: SheetToolbarProps) {
             !!activeStyle.underline,
             !canEdit,
             () => onStylePatch({ underline: !activeStyle.underline }),
-            <Underline size={18} />,
+            <Underline size={16} viewBox="1 1 22 22" />,
             "underline",
           )}
-          <div className="relative">
+          {iconBtn(
+            "删除线",
+            !!activeStyle.strike,
+            !canEdit,
+            () => onStylePatch({ strike: !activeStyle.strike }),
+            <Strikethrough size={16} viewBox="1 1 22 22" />,
+            "strike",
+          )}
+          <span aria-hidden="true" className="mx-0.5 h-3.5 w-px shrink-0 bg-ui-border" />
+          <div className="relative ml-1">
             {iconBtn(
               "字体颜色",
               openMenu?.id === "color",
@@ -1393,8 +1395,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
               <ColorToolIcon kind="text" color={activeStyle.color} />,
               "font-color",
             )}
+            <ColorToolIndicator kind="text" color={activeStyle.color} />
           </div>
-          <div className="relative">
+          <div className="relative ml-1">
             {iconBtn(
               "单元格填充",
               openMenu?.id === "bg",
@@ -1403,13 +1406,14 @@ export function SheetToolbar(props: SheetToolbarProps) {
               <ColorToolIcon kind="fill" color={activeStyle.bg} />,
               "fill-color",
             )}
+            <ColorToolIndicator kind="fill" color={activeStyle.bg} />
           </div>
         </div>
       </div>
 
       <span aria-hidden="true" className="mx-2 h-7 w-px shrink-0 self-center bg-ui-border/70" />
 
-      <div className="flex shrink-0 flex-col gap-0.5">
+      <div className="folio-format-tools flex shrink-0 flex-col gap-0.5">
         <div className="flex items-center gap-0.5">
           {iconBtn(
             "左对齐",
@@ -1449,11 +1453,12 @@ export function SheetToolbar(props: SheetToolbarProps) {
           disabled={!canEdit}
           onClick={onToggleMerge}
           data-sheet-tool="merge"
+          aria-pressed={isMerged}
           className={cn(
-            `flex h-5 items-center gap-1 rounded px-1.5 text-xs enabled:hover:bg-ui-hover disabled:opacity-45 ${isMerged ? "bg-ui-accent-soft text-ui-accent-strong" : "text-ui-muted"}`,
+            `flex h-7 items-center gap-1.5 rounded px-1.5 text-xs outline-none enabled:hover:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring disabled:opacity-45 ${isMerged ? "bg-ui-accent-soft text-ui-accent-strong" : "text-ui-muted"}`,
           )}
         >
-          <Merge size={12} />
+          <Merge size={16} />
           <span>{isMerged ? "取消合并" : "合并单元格"}</span>
         </button>
       </div>
@@ -1705,10 +1710,10 @@ export function SheetToolbar(props: SheetToolbarProps) {
 
             aria-label={"收起工具栏"}
             onClick={onCollapseToolbar}
-            className={`${utilityIcon} sticky right-0 z-10 ml-auto hidden md:grid`}
+            className={`${compactUtilityIcon} sticky right-0 z-10 ml-auto hidden md:grid`}
             aria-expanded={true}
           >
-            <ChevronUp size={18} />
+            <ChevronUp size={14} />
           </button>
         </Tooltip>
       )}

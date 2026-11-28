@@ -1,4 +1,4 @@
-import { FontColor, PaintBucket } from "../icons";
+import { FontColor, Highlighter } from "../icons";
 
 function needsContrast(color: string): boolean {
   let hex = color.replace(/^#/, "");
@@ -13,33 +13,30 @@ function needsContrast(color: string): boolean {
 }
 
 export function ColorToolIcon({ kind, color }: { kind: "text" | "fill"; color?: string }) {
-  const tint = color || (kind === "text" ? "#1c2024" : "#60646c");
-  const light = needsContrast(tint);
-  const Icon = kind === "text" ? FontColor : PaintBucket;
+  const Icon = kind === "text" ? FontColor : Highlighter;
   return (
     <span
       aria-hidden="true"
-      className="relative grid size-6 place-items-center"
+      className="grid size-4 place-items-center"
       data-tool-color={color || "none"}
-      style={{
-        color: tint,
-      }}
     >
-      <Icon
-        size={18}
-        className="absolute left-1/2 top-0.5 -translate-x-1/2"
-        style={{
-          color: light ? "#60646c" : tint,
-        }}
-      />
-      <span
-        data-tool-color-indicator
-        className="absolute bottom-0.5 left-1/2 h-[3.333px] w-3 -translate-x-1/2 rounded-sm"
-        style={{
-          backgroundColor: tint,
-          ...(light ? { boxShadow: "inset 0 0 0 0.5px #60646c" } : {}),
-        }}
-      />
+      <Icon size={16} />
     </span>
+  );
+}
+
+export function ColorToolIndicator({ kind, color }: { kind: "text" | "fill"; color?: string }) {
+  const tint = color || (kind === "text" ? "#1c2024" : "#60646c");
+  const light = needsContrast(tint);
+  return (
+    <span
+      aria-hidden="true"
+      data-tool-color-indicator
+      className="pointer-events-none absolute -left-1 top-1/2 h-3 w-[3.333px] -translate-y-1/2 rounded-sm"
+      style={{
+        backgroundColor: tint,
+        ...(light ? { boxShadow: "inset 0 0 0 0.5px #60646c" } : {}),
+      }}
+    />
   );
 }
