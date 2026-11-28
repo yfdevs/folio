@@ -74,7 +74,6 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
   propsRef.current = props;
   const onBackendReadyRef = useRef(onBackendReady);
   onBackendReadyRef.current = onBackendReady;
-  const rafRef = useRef<number | null>(null);
   const instanceIdRef = useRef(`sheet-grid:${Math.random().toString(36).slice(2, 8)}`);
   const viewportSizeRef = useRef<{ w: number; h: number; dpr: number } | null>(null);
   const geometry = useMemo(
@@ -108,7 +107,8 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
     const p = propsRef.current;
     const viewW = Math.max(1, Math.floor(scrollEl.clientWidth));
     const viewH = Math.max(1, Math.floor(scrollEl.clientHeight));
-    const dpr = typeof window !== "undefined" ? Math.min(2, window.devicePixelRatio || 1) : 1;
+    const dpr =
+      typeof window !== "undefined" ? Math.max(1, Math.min(2, window.devicePixelRatio || 1)) : 1;
     const previousSize = viewportSizeRef.current;
     if (
       !previousSize ||
@@ -693,21 +693,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
     }
   }, [scrollContainerRef]);
 
-  const scheduleDraw = useCallback(() => {
-    if (rafRef.current !== null) return;
-    rafRef.current = requestAnimationFrame(() => {
-      rafRef.current = null;
-      drawFrame();
-    });
-  }, [drawFrame]);
-
-  const drawNow = useCallback(() => {
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    drawFrame();
-  }, [drawFrame]);
+  const drawNow = drawFrame;
 
   // Mount WebGPU / WebGL2 surface
   useEffect(() => {
@@ -724,16 +710,13 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
       surfaceRef.current = surface;
       viewportSizeRef.current = null;
       canvas.dataset.gpuBackend = surface.backendKind;
+      // Populate the canvas before DOM cells switch to transparent backgrounds.
+      drawNow();
       onBackendReadyRef.current?.(surface.backendKind);
-      scheduleDraw();
     });
 
     return () => {
       alive = false;
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
       if (typeof window !== "undefined" && window.__JIANGE_GPU_STATUS__) {
         delete window.__JIANGE_GPU_STATUS__[statusKey];
       }
@@ -742,7 +725,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
         surfaceRef.current = null;
       }
     };
-  }, [drawFrame]);
+  }, [drawNow]);
 
   // Listen to native scroll & resize directly for 60-120fps WebGPU updates without React churn
   useEffect(() => {
@@ -753,17 +736,21 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
     const onScroll = drawNow;
     scrollEl.addEventListener("scroll", onScroll, { passive: true });
     scrollEl.addEventListener("scrollend", drawNow, { passive: true });
+    window.addEventListener("resize", drawNow);
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
-      ro = new ResizeObserver(scheduleDraw);
+      // ResizeObserver runs before paint. Deferring this to another animation
+      // frame leaves the newly exposed bottom/right area without GPU fills.
+      ro = new ResizeObserver(drawNow);
       ro.observe(scrollEl);
     }
     return () => {
       scrollEl.removeEventListener("scroll", onScroll);
       scrollEl.removeEventListener("scrollend", drawNow);
+      window.removeEventListener("resize", drawNow);
       ro?.disconnect();
     };
-  }, [scrollContainerRef, drawNow, scheduleDraw]);
+  }, [scrollContainerRef, drawNow]);
 
   // Commit geometry/background changes before the DOM is painted, so row size,
   // filter and selection updates cannot expose different frames in the two layers.

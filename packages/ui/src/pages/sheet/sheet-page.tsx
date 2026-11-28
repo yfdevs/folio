@@ -3202,7 +3202,10 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                       ? "#e6f4ff"
                       : effectiveBg || (protState.blocked ? "#fafbfc" : "#ffffff");
 
-                  const gpuCell = gpuActive && !isEditingCell && !isFrozenRow && !isFrozenCol && mergeInfo?.kind !== "master";
+                  // Sticky panes are composited independently from the fixed GPU
+                  // canvas. Keep fills and outlines with their DOM text whenever
+                  // freezing is enabled, including cells in the scrolling pane.
+                  const gpuCell = gpuActive && activeSheet.frozenRows === 0 && activeSheet.frozenCols === 0 && !isEditingCell && mergeInfo?.kind !== "master";
                   return (
                     <div
                       key={colAxis.id}
