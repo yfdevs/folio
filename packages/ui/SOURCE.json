@@ -1,0 +1,401 @@
+{
+  "repository": "https://github.com/ZSeven-W/jiange",
+  "commit": "5a25ef5d0cc5cfc72a0ac628f2199968b6c8e94c",
+  "modifications": [
+    "Internal @/ imports converted to relative module imports. Component behavior and styles retained.",
+    "Document title and save-status copy adapted for Folio local hosting.",
+    "Local Tailwind/Radix toolbar and dropdown customization, including keyboard focus and viewport placement.",
+    "Shared forms, selectors and tabs use custom Tailwind controls with compact theme states; icon-only tooltips use 150ms delay and 100ms animation.",
+    "All business icons use Solar Linear; selectors are named Select in components/select.tsx.",
+    "Chinese-only UI: translation calls inlined, language detection, provider and English dictionaries removed.",
+    "Worksheet menus use shared portal menus with captured outside dismissal; tab and icon controls are aligned.",
+    "Dialogs use shared Motion surfaces, controls have unified radii and states, and tooltips stay within the viewport.",
+    "Selection outlines use device-aligned overlay batches to prevent gridline occlusion and duplicate focus strokes.",
+    "Chart drag and resize retain pending geometry until saved data is rendered; failures roll back and pointer cancellation does not save.",
+    "Blue theme synchronizes selected icon/text colors and hover/pressed backgrounds; collaborator selections use dashed outlines without cell tint.",
+    "Collaborator badges move inside cells near column headers or frozen rows to avoid clipping. Removed the sheet AI assistant toolbar entry.",
+    "Compact 34px worksheet tab bar; unchanged cell editing is not submitted.",
+    "Commit each editing state once and share its save promise between pointer, blur and keyboard handlers to prevent self-conflicts.",
+    "Function quick menu and formula completion use shared compact menu styles and blue states; fx trigger has no rounded background highlight.",
+    "Function menus directly reuse menuPanel/menuItem; quick functions use a portal with captured outside dismissal, Escape focus restore and keyboard navigation.",
+    "All menu, listbox, radio choices and dialog panels share compact Ant Design-inspired tokens; menus use 12px fonts and 24px items with 2px margins.",
+    "Shared Motion presence hosts animate entry/exit and disable exiting overlays; outside dismissal, nested Escape and reduced-motion behavior are verified.",
+    "Font and fill palettes share 48 presets, eight recent colors, custom HEX input and automatic/no-fill actions; font choices include six common families.",
+    "Selection updates coalesce per frame, own unchanged presence receipts are ignored, chart/text rendering is cached, and selection statistics use a sparse index.",
+    "Worksheet action menus use consistent icons, separated destructive actions and shared disabled styles.",
+    "Buffered virtual rows cache rendered nodes independently of parent scroll; GPU drawing is frame-coalesced and canvas buffers resize only when dimensions change.",
+    "Row and column header context menus provide structural edits, sizing, clearing, grouping and freezing; deletion creates a restorable history backup.",
+    "Cell disclosure, header filter and worksheet menu triggers use standalone accessible icons; overlay entry uses opacity and translation without scaling text.",
+    "Settings panels use an overlay drawer with reduced-motion support, inert exit state, responsive 400/440px widths, fixed navigation and shared form sections.",
+    "Allo by Josh Puckett is locally bundled as the shared UI font, with Chinese fallbacks and the SIL OFL license included in web distributions.",
+    "Workbook header separates title, location/save status and collaborator actions, using compact theme controls and responsive truncation.",
+    "Scroll and React commits repaint GPU backgrounds synchronously with DOM geometry; scrollend ensures the final viewport has no stale partial fills."
+  ],
+  "files": [
+    {
+      "path": "pages/sheet/sheet-page.tsx",
+      "upstreamSha256": "a9af7b4d3272ba46a624a98ac713e0e8102e6fb3b3d352aaf688f49b4967476d",
+      "sha256": "bc894131f34c5d7efa325b6b025cd48b9484f0a4457e628a6feac041eaa354ff",
+      "integratedBaselineSha256": "849625f5e3822a3bc288c0c81c55f24409b831cd57cee963c5cab31a5b502cb6",
+      "customized": true
+    },
+    {
+      "path": "lib/api.ts",
+      "upstreamSha256": "ab4261aa1bdcd44a911b2f3fb67f1daf90328a72f718f3e56aa0cb4cee134d92",
+      "sha256": "b222fbc2367a08f552fa1cbfe85c0c0926f3ad4a9857458bfa15ec67a5db3e9c",
+      "integratedBaselineSha256": "ab4261aa1bdcd44a911b2f3fb67f1daf90328a72f718f3e56aa0cb4cee134d92",
+      "customized": true
+    },
+    {
+      "path": "lib/route.ts",
+      "upstreamSha256": "1bf79d5a57c51188946fb0ac9cf21652f0f1f3275ac51300b5f41fd36234a9e3",
+      "sha256": "1bf79d5a57c51188946fb0ac9cf21652f0f1f3275ac51300b5f41fd36234a9e3"
+    },
+    {
+      "path": "lib/version-link.ts",
+      "upstreamSha256": "7ce9375be89066184b1a3f9c8f119eb189f771f5ffebea2e1ba075f74db913c2",
+      "sha256": "7ce9375be89066184b1a3f9c8f119eb189f771f5ffebea2e1ba075f74db913c2"
+    },
+    {
+      "path": "lib/presence.ts",
+      "upstreamSha256": "d777ef3b415192a84fd80bd5712c940be9c3bb285f62801a992e56701cdecd12",
+      "sha256": "d777ef3b415192a84fd80bd5712c940be9c3bb285f62801a992e56701cdecd12"
+    },
+    {
+      "path": "components/brand.tsx",
+      "upstreamSha256": "e9c0d7aa45d9822f35f3e49cb63496f6c81debf2274aeb895d6fa0699d83257a",
+      "sha256": "53bbb23d5e71636ac58fec3da37be2852b798f3b0e1fdd25c6b54a7dd16b4cde",
+      "integratedBaselineSha256": "9b1aca222b587d9ceca7f35aab9b98459d87cccae1b7b445dea25e7dac0a0718",
+      "customized": true
+    },
+    {
+      "path": "lib/utils.ts",
+      "upstreamSha256": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
+      "sha256": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27"
+    },
+    {
+      "path": "components/share-dialog.tsx",
+      "upstreamSha256": "bca24334eb7361fdf29d418d48da5af1eecd515b6bca738cedc2f3ce0acf2ccf",
+      "sha256": "cd155d6fdc0a6598e90e595fdf0e744c33761fcafc01e3d556e38876adffa738",
+      "integratedBaselineSha256": "35690413b30a9cf0d7e163fce140d0221a72e5ff31961acafe1578483714789f",
+      "customized": true
+    },
+    {
+      "path": "components/folio-icons.tsx",
+      "upstreamSha256": "8d86f5d75b4372fb1d9e6110d7552a1876980e3eaa57410b973dcc3e69691ef3",
+      "sha256": "962b9a29ce158705145a9ece7601928f499ee3016b1fc9411043b1ae4c85d232",
+      "upstreamPath": "components/feishu-icons.tsx",
+      "integratedBaselineSha256": "8d86f5d75b4372fb1d9e6110d7552a1876980e3eaa57410b973dcc3e69691ef3",
+      "customized": true
+    },
+    {
+      "path": "components/select.tsx",
+      "upstreamSha256": "10dd683d80bef4437229ec7915e0f0cbe56b8ad06a61d5ca2fc1552e839e94bc",
+      "sha256": "fead5e28abc514afec6de071356937eb3d51fdff18137e2bef3ba8fcebd7b5da",
+      "integratedBaselineSha256": "10dd683d80bef4437229ec7915e0f0cbe56b8ad06a61d5ca2fc1552e839e94bc",
+      "customized": true,
+      "upstreamPath": "components/feishu-select.tsx"
+    },
+    {
+      "path": "lib/share-password-api.ts",
+      "upstreamSha256": "8e95e111f62fccb128db1eccfc202f041fa9b73b466c4c4bcaf8c6f3344509ec",
+      "sha256": "4a0a56bef71e803ad57c0a9ba94865c8f61edaa9a8b8cfbfe3ea15264e758e67"
+    },
+    {
+      "path": "components/share-link.tsx",
+      "upstreamSha256": "d4af201311619d6f773b657a7abcdf86e8971d9566b00b77651bb637b31c6c33",
+      "sha256": "336de6d242fa1d398ec6f72b267d731e2c90bce7323859a48084370537f5783d",
+      "integratedBaselineSha256": "f6eb518eeb48980565ccd6729ab0fc3caf8954013c831aaa705b7dee8a9025a0",
+      "customized": true
+    },
+    {
+      "path": "components/share-invite.ts",
+      "upstreamSha256": "fe8611ada5dd0254f1bd843a645f7f3e0861d95a6c851ce52d818b652f8ee242",
+      "sha256": "66d6a399937ba28dbde8a04b720e30f929b3a5dade08cd29257f922faa3f26c8"
+    },
+    {
+      "path": "components/share-permissions.tsx",
+      "upstreamSha256": "9eabe9a786b24344ff2677bc09f436b9f7f8e825336caa59ddcc094d2d49bee9",
+      "sha256": "84b061b72d369613f26d725417d16ad7d3c7c2afb2b87683c322d08dc92ca244",
+      "integratedBaselineSha256": "2442a27004e6420b5bf201c28d509e56d34a8a4afda36aa5d5de654e501da41d",
+      "customized": true
+    },
+    {
+      "path": "components/share-link-controls.tsx",
+      "upstreamSha256": "f17d40f4d2b1a87e5f335b4e5dec709c4d1e808e093b4dbb3b74d0fe9e92786a",
+      "sha256": "19cc7d865799c8bdbbbc2985b7f35b87cb81be7b895fc150918d11a2e299bf25",
+      "integratedBaselineSha256": "366ba005de08b355627d0278251cd03b4afe64c584f9b82603413cd741c36a77",
+      "customized": true
+    },
+    {
+      "path": "components/document-watermark.tsx",
+      "upstreamSha256": "5cc5087232d65b52849bc7ea8945ea1eca06d86710cfa793126c4b0aa1381140",
+      "sha256": "223654a1d2ad3efc2d955e9cd286432eacdab31463842f95aaf47978ee5146bb",
+      "integratedBaselineSha256": "db06adbc052777236e1288c817c38c58b3c995128a8d39e245218d31a62cfbec",
+      "customized": true
+    },
+    {
+      "path": "lib/enterprise-api.ts",
+      "upstreamSha256": "e011440d75f36becb40d126813212788d294f3b2d0860aa2f5c6e0fab15231fd",
+      "sha256": "d3570a33055fc7b0e548675ba927f47eaea8e7e9565e4ab8d7921d050e2924f3"
+    },
+    {
+      "path": "components/ui/ask.tsx",
+      "upstreamSha256": "5891e66975562f81856d474318304d209d6274536043f7f4dfa6b649809db12e",
+      "sha256": "57078e0cfc844055fc7f7f76bf6f95e61944be8f22c5ac774d27039b5e170e35",
+      "integratedBaselineSha256": "2cb3b7a44a3738ad3f31ccd5e73476a94122cb2fb4dac169f1155191ed48f260",
+      "customized": true
+    },
+    {
+      "path": "pages/resource-type-notice.tsx",
+      "upstreamSha256": "d9dfd19422eadd4badf3e0db7ebd09ab8e371457290819c09a4ed7495110ef81",
+      "sha256": "8ccb796fc1d86a7549329db851a89a43c4954e592c9204b0a14280ec6282214a",
+      "integratedBaselineSha256": "d9d8bf0adfdc6541403cd00eb06d4475e4fcf392f56cdffd62c05df22aabe1f0",
+      "customized": true
+    },
+    {
+      "path": "pages/resource-references-button.tsx",
+      "upstreamSha256": "517dd58fd74be6e6bb51adea2b33fcbc33379429251d13de33a373b25f782db5",
+      "sha256": "b52d702b0f83b226ed1d26aa5c054e0c70f56718fc891f9b459b2c40bd0cdc1e",
+      "integratedBaselineSha256": "aeedf660218e4cf4fe529565bc7f6a11a890a8dc67a2374ecc4723e3179e662f",
+      "customized": true
+    },
+    {
+      "path": "editor/block-handle.tsx",
+      "upstreamSha256": "d145383c5022bdf3ee05aa9fecbe83eea6dadddc298874d963569f1172e61ac8",
+      "sha256": "7a258134ea8afb7008a650ec9d4831967043dd4acc3b6b147b44f60c76cfb373",
+      "integratedBaselineSha256": "4709561d6b38712bdd4ac0d91e16917d757f80d08350ede16f51832f865e8850",
+      "customized": true
+    },
+    {
+      "path": "editor/menu-icons.tsx",
+      "upstreamSha256": "1bca939222b9c53934669372b5c0eb4f594f0221cc1753203420a658eec5563e",
+      "sha256": "60742425ffdfd881025e4a39a930e898ca8138010596aeffa2b146010dd0f84e",
+      "integratedBaselineSha256": "1bca939222b9c53934669372b5c0eb4f594f0221cc1753203420a658eec5563e",
+      "customized": true
+    },
+    {
+      "path": "pages/document-references.tsx",
+      "upstreamSha256": "e837056ed5c7cd6d9ec73ba94de7f1c815a3a132f729920218face66d8b01c54",
+      "sha256": "c910ccd4673db16c036fefcd209f0c6b6706c83bb16fab6a9d1bf293efd4c897",
+      "integratedBaselineSha256": "266240d18ced05d4ef431b7a4f5760c6b30008cc51c0372ac161a2be6ac945cc",
+      "customized": true
+    },
+    {
+      "path": "pages/document-reference-graph.tsx",
+      "upstreamSha256": "593ecfd5c6ca0c1b9dd4ed3b5c937c42d96b33c83b583a30eaf650db366b6e84",
+      "sha256": "d34abd3e778357fca9bf0ba7b20110f346f02c8584e06dcc111c98b299f52d63",
+      "integratedBaselineSha256": "810138101a80a90ff9dbe9dac791e2a92fa1014f80f6430652d621cd300bd586",
+      "customized": true
+    },
+    {
+      "path": "pages/document-reference-graph-layout.ts",
+      "upstreamSha256": "60ef27c4866e5d0c86f7ca83ca0e172fa9d9a1b5ddc2df087951d58e817b592e",
+      "sha256": "60ef27c4866e5d0c86f7ca83ca0e172fa9d9a1b5ddc2df087951d58e817b592e"
+    },
+    {
+      "path": "pages/document-reference-graph-viewport.ts",
+      "upstreamSha256": "98588a913931da530ddc124cf6d31d883b576277b1dfa083c017233e72e4338a",
+      "sha256": "98588a913931da530ddc124cf6d31d883b576277b1dfa083c017233e72e4338a"
+    },
+    {
+      "path": "pages/document-copy.ts",
+      "upstreamSha256": "8e14a9c94a23221ee558ce444b74be37443d5a140af6e9d8eb2ac202a2b7574e",
+      "sha256": "49ad7cc5858752dad79fcc012883826aada3724440871981c635f0a97bec576a"
+    },
+    {
+      "path": "pages/sheet/workbook-engine.ts",
+      "upstreamSha256": "106efa11349f10ccac37f0dab1f6efa6b466da1778bdea31f7564032d112600d",
+      "sha256": "106efa11349f10ccac37f0dab1f6efa6b466da1778bdea31f7564032d112600d"
+    },
+    {
+      "path": "pages/sheet/workbook-xlsx.ts",
+      "upstreamSha256": "7c6a8a6bc40d8a4805489c6b5602297296f874547b0b6c8ff67efe28e92a0b9a",
+      "sha256": "7c6a8a6bc40d8a4805489c6b5602297296f874547b0b6c8ff67efe28e92a0b9a"
+    },
+    {
+      "path": "pages/sheet/workbook-templates.ts",
+      "upstreamSha256": "0e7fd3d6656ad49e6af916ebbf15fd2c647c9ea523550722f658065524dcab23",
+      "sha256": "db1a875f154248c26e7047e0bbafaa8094ed07990d0ed92011a70e1cf9436a45"
+    },
+    {
+      "path": "pages/sheet/sheet-toolbar.tsx",
+      "upstreamSha256": "e12bde236ac651a3c54715f5cf581a931f12f1ba5befcd4ee120274f029115ff",
+      "sha256": "1e73a6588f464afa23290467b6922b92d8dccc4e3e8d00afffcef80b170122f6",
+      "integratedBaselineSha256": "e8c17ac044bfea23c4460b74d02bdd313019af36ed77926b9b114ce4e26c218b",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/sheet-panels.tsx",
+      "upstreamSha256": "ec6b6093139bd95688b47681ccc8e96166ac01034fa8b707a6b9e7461baa4598",
+      "sha256": "88a8e2025c8e2411b3e7fba3a4392cd24c5aed9d61b20ec81d8c3d384a252f33",
+      "integratedBaselineSha256": "4d508405a8826459ee9b8c409ec93e404f784ecdc38e82f67295ed5319026caf",
+      "customized": true
+    },
+    {
+      "path": "lib/sheet-history-api.ts",
+      "upstreamSha256": "fc4ebcee226e40c71870ec61201c1773d75877e7c60c8174bd85da32704d7777",
+      "sha256": "4b8de6c1a0e8dcdd7f7662168f03e328e85dee44f5a16c41da5e1a83f7f66eab"
+    },
+    {
+      "path": "pages/sheet/sheet-rules.ts",
+      "upstreamSha256": "ee3f84391d6bef72735c5feec1ff4e6c9902183d373bc1e53b27048fc637c732",
+      "sha256": "427bd17594bd7b4e7699d33b0f8ad5a876a6eeb35687cb58f4e54869ff650818",
+      "integratedBaselineSha256": "ee3f84391d6bef72735c5feec1ff4e6c9902183d373bc1e53b27048fc637c732",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/sheet-analytics-panels.tsx",
+      "upstreamSha256": "90bda0e0e359ed1fcec96e59bc588d9472bb44feca769ad8e1793cf9c7a039fb",
+      "sha256": "0075af766a69bec2224c7903f3461985f7c52396297ddbd82d6e83f4f25c6b00",
+      "integratedBaselineSha256": "8dbe3932ae6c26bcaaa4d1e49bd2af0c184acc04ea03b1c15f5f179c978875f2",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/sheet-analytics.ts",
+      "upstreamSha256": "f7dc09f19cfcdbf26bd940322acf351bcf005514f258a7cfaf096ed72b9aa3a7",
+      "sha256": "f7dc09f19cfcdbf26bd940322acf351bcf005514f258a7cfaf096ed72b9aa3a7"
+    },
+    {
+      "path": "pages/sheet/sheet-history-panel.tsx",
+      "upstreamSha256": "9e02f9e7e149009f3d77d5821e760e6b5bd28bdc9e45e6253e2dd2115be37cf5",
+      "sha256": "f447b869ac04c40146d86ce273439dcd41f662896a6565a34bc4578cfe05df1f",
+      "integratedBaselineSha256": "bedab903608f1f1223bcdaad208855e35410e36466105fc987e67e6bfbb22d61",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/sheet-chart-overlay.tsx",
+      "upstreamSha256": "6117bdf35826b78a5411528463dab1e02d3efdae9d6e96544b2cd0c7e4b74f49",
+      "sha256": "4b083d99b708464a85576825382ec68b3b2def64b7433021d2fbcb3a3d8654b8",
+      "integratedBaselineSha256": "92f8aa74878012c65c5fc465b4324688495e2ad9ac14731572ff23f422d6701b",
+      "customized": true
+    },
+    {
+      "path": "components/gpu-canvas.tsx",
+      "upstreamSha256": "f8f8fb01c93db70428bd3112d38f2ac2787ec0db221416d2a53b0c1eb1b473a0",
+      "sha256": "f8f8fb01c93db70428bd3112d38f2ac2787ec0db221416d2a53b0c1eb1b473a0"
+    },
+    {
+      "path": "pages/sheet/sheet-gpu-layer.tsx",
+      "upstreamSha256": "995d87046fb285f1e9008ac31076675cc8b5e9b95bfbb0e1417386391bb54219",
+      "sha256": "036a4ca34b87b218c77dfe0e9f8fe4d1330cc9b819da7f2596d402416e684534",
+      "integratedBaselineSha256": "f1c1fc7eed7cf8558593f981bc3efb5fa1220873096e6dd559dc17ba0e5e3327",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/sheet-collab.ts",
+      "upstreamSha256": "d14d42700a282aa9ea5e6114721f7bd09fbf1d1fe773a9d7f0ebd97d627be229",
+      "sha256": "d14d42700a282aa9ea5e6114721f7bd09fbf1d1fe773a9d7f0ebd97d627be229"
+    },
+    {
+      "path": "pages/sheet/sheet-sparkline.tsx",
+      "upstreamSha256": "8f1f8ec1c2d6ecd2c236087d2b434b343e6a0b2c289b81a709cea70e84445cd3",
+      "sha256": "28c914432df7ecb1be40b491358057134eb02f5f916684fc97e7ed98dff997fe",
+      "integratedBaselineSha256": "194253a5fd3a01650b71f869282559834f58a020c13a41552cbcc31931bd751d",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/grid-model.ts",
+      "upstreamSha256": "7ee70905b92ba1530b5da44ce7bb97f92cf52ff962648b09141f16468abc51ab",
+      "sha256": "7ee70905b92ba1530b5da44ce7bb97f92cf52ff962648b09141f16468abc51ab"
+    },
+    {
+      "path": "pages/sheet/sheet-outline.ts",
+      "upstreamSha256": "85fd0e80c3872248ffc00b73addc867610e89a8ea619d80f28afcd563fe4f5fd",
+      "sha256": "e683959b01da142708bbcd0b0aa12c76d9aa0964300d07790898897ba08c2c84"
+    },
+    {
+      "path": "pages/sheet/sheet-cell-image.tsx",
+      "upstreamSha256": "4346049092664a293bc8bfbab7e8641fefcb5d5da0202139136dc39d6b6c1eb0",
+      "sha256": "f5c6245e85535acf55960b3436bff77a2e02a0bfa8054fb1b4a4c059fd4bbfc3",
+      "integratedBaselineSha256": "20c37608537ebfcc64a963fab64a860d9d27c1eef7f09297ff768c00a7784f4a",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/sheet-ai-popover.tsx",
+      "upstreamSha256": "e1e3c8fcbec20552e8bd339f5f294d3873845f2737bcb8205a2f0f09c2b99915",
+      "sha256": "81f8cb895c95e9d96306c24f9af23245907e52e8fc31e2646980cee22c8cb484",
+      "integratedBaselineSha256": "23240497c75b3005821ccf9ee3b6413d3104f1184d2f3906b4651827373b0894",
+      "customized": true
+    },
+    {
+      "path": "lib/ai.ts",
+      "upstreamSha256": "e8bd4cbe2a25c7855152129c18b75bcdaaa2c54ef8e91cb45ca0773fd6011e8c",
+      "sha256": "e8bd4cbe2a25c7855152129c18b75bcdaaa2c54ef8e91cb45ca0773fd6011e8c"
+    },
+    {
+      "path": "lib/ai-suite-api.ts",
+      "upstreamSha256": "1424b1ee5d633b1d564fe676e95dd7750bcb03c798516f8e428952d9e8887c48",
+      "sha256": "1424b1ee5d633b1d564fe676e95dd7750bcb03c798516f8e428952d9e8887c48"
+    },
+    {
+      "path": "pages/sheet/sheet-selection-stats.ts",
+      "upstreamSha256": "d48d2fb7b1a8a0a99c337687a66300fb5bfa74a552aeae12732faa055ea4e985",
+      "sha256": "d48d2fb7b1a8a0a99c337687a66300fb5bfa74a552aeae12732faa055ea4e985"
+    },
+    {
+      "path": "pages/sheet/sheet-selection-stats-bar.tsx",
+      "upstreamSha256": "b0f475954e0c107f708e2533f488268aefcdab1546f55b045efb9a1072503657",
+      "sha256": "2a8a0d635f44778097c25a5094043de85c62379b9f202cc48d74288bf10e5a16",
+      "integratedBaselineSha256": "3d3a0d53bfc9aebae7df967dc769d1c803ef838d83a551e2891534be2624e39d",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/sheet-formula-autocomplete.ts",
+      "upstreamSha256": "b9f34c194e55426068dd36c0ef4ba060299579cf5db26d69c5ec9be0b7290d79",
+      "sha256": "b9f34c194e55426068dd36c0ef4ba060299579cf5db26d69c5ec9be0b7290d79"
+    },
+    {
+      "path": "pages/sheet/sheet-formula-bar-autocomplete.tsx",
+      "upstreamSha256": "bacd43a6a233ea05152fd839965250fcd063c0c80c3616d6fbcda839e41d4e82",
+      "sha256": "faf8f060754d3f7a30ad3d18e4e021324bd8f8793523cc1f016a361ab30691af",
+      "integratedBaselineSha256": "1437211c31f8e82384ce857b0ea22f2814c17602e7c4017c142a94417ec9d6d5",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/sheet-column-filter.tsx",
+      "upstreamSha256": "5951362077008830fff6dc4c36c5fdf32b8210a478f9d16f66e86d3112d4d996",
+      "sha256": "c18a4b38a7df46bc43afc82051db26aac5e9fd837caed7c1b786fe7b0a4d2acc",
+      "integratedBaselineSha256": "6c0b83674f2b3dbcbb6f1038fa76a848c6c945979b212122aff77522beef2547",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/sheet-conflict-bar.tsx",
+      "upstreamSha256": "cbc1dc21d85000cfd11917795f550df9f74319d9808e929edb42173bcd652b07",
+      "sha256": "7f815c1324d1910f74814e4a4bff0f81c374fa3637561f5ec7090816f5945484",
+      "integratedBaselineSha256": "8ed03447038049bcb7f42f55ac3c3e28c29cd3ae261442f77e63ee278e9688d3",
+      "customized": true
+    },
+    {
+      "path": "pages/sheet/sheet-print-dialog.tsx",
+      "upstreamSha256": "4ddf6571adab009f0366d3a21de65a7bf4d2bd34b1c4b5fc4007ad7f577f9208",
+      "sha256": "94fc865deba081f8d05330997a2ceb770d9f8a3f12bbe02ee28295338e14187b",
+      "integratedBaselineSha256": "8d62d5321e8fd5a96e8cd4d5dd91aceffc995a897e56f11f92b990b1cff47208",
+      "customized": true
+    },
+    {
+      "path": "lib/offline-collab.ts",
+      "upstreamSha256": "aac66f02db146070dbf2234ff135945917bfc2434ea5b7e002e88efb5f4562b7",
+      "sha256": "aac66f02db146070dbf2234ff135945917bfc2434ea5b7e002e88efb5f4562b7"
+    },
+    {
+      "path": "lib/offline-db.ts",
+      "upstreamSha256": "006e5826bcd658ae48ba7ad105a7969f796a4a7dee853ce835ea0aac49f00e04",
+      "sha256": "006e5826bcd658ae48ba7ad105a7969f796a4a7dee853ce835ea0aac49f00e04"
+    },
+    {
+      "path": "lib/offline-sync.ts",
+      "upstreamSha256": "adff21872992558ee1d18dcf5d84004fcd2e0d960e9f71f17e162962ba01cbdc",
+      "sha256": "990ed11a34b29620085d62f44b185d5ee5b94af26dbbee9434e9bf057781684e",
+      "integratedBaselineSha256": "55ccfc1c954d72875c7551b2ee01efdba15d6bd8ce00b0bfe57a78ffe8e9625e",
+      "customized": true
+    },
+    {
+      "path": "index.css",
+      "sha256": "a4344197668bc2f20ca31af5d1e343dc76fbc40e640f56b4d6321f636d2b5ead",
+      "integratedBaselineSha256": "816ab0a91bee00d859fa6d7a7b0f2a31fad07d9575b29785901b4442b4b57846",
+      "customized": true
+    }
+  ],
+  "excludedUpstreamFiles": ["lib/i18n.tsx", "i18n/core.ts", "i18n/en.ts"]
+}

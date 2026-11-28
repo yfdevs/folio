@@ -1,0 +1,202 @@
+@import "@radix-ui/colors/slate.css";
+@import "@radix-ui/colors/slate-dark.css";
+@import "@radix-ui/colors/blue.css";
+@import "@radix-ui/colors/blue-dark.css";
+@import "@radix-ui/colors/red.css";
+@import "@radix-ui/colors/red-dark.css";
+
+@theme {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
+}
+@utility rounded {
+  border-radius: var(--radius-md);
+}
+
+@theme inline {
+  --color-ui-panel: var(--slate-1);
+  --color-ui-canvas: var(--slate-2);
+  --color-ui-hover: #f0f7ff;
+  --color-ui-pressed: #bae0ff;
+  --color-ui-border: var(--slate-6);
+  --color-ui-border-strong: var(--slate-8);
+  --color-ui-text: var(--slate-12);
+  --color-ui-muted: var(--slate-11);
+  --color-ui-accent: #1677ff;
+  --color-ui-accent-strong: #0958d9;
+  --color-ui-accent-soft: #e6f4ff;
+  --color-ui-ring: #1677ff;
+  --color-ui-danger: var(--red-11);
+  --color-ui-danger-soft: var(--red-3);
+}
+
+:root {
+  --jg-primary: #1677ff;
+  --jg-primary-hover: #4096ff;
+  --jg-primary-subtle: #e6f4ff;
+  --jg-hover: #f0f7ff;
+}
+
+@layer base {
+  ::selection {
+    background: var(--blue-4);
+    color: var(--blue-12);
+  }
+  button,
+  [role="option"],
+  [role="menuitem"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@keyframes folio-tooltip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.folio-tooltip {
+  animation: folio-tooltip-in 100ms ease-out;
+}
+
+/* Ant Design default Dropdown tokens, scoped so editor controls stay compact. */
+.folio-menu {
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  color: rgb(0 0 0 / 88%);
+  font-size: 12px;
+  line-height: 18px;
+  box-shadow:
+    0 6px 16px 0 rgb(0 0 0 / 8%),
+    0 3px 6px -4px rgb(0 0 0 / 12%),
+    0 9px 28px 8px rgb(0 0 0 / 5%);
+}
+.folio-surface {
+  border-radius: 8px;
+  border: 0;
+  background: white;
+  color: rgb(0 0 0 / 88%);
+  box-shadow:
+    0 6px 16px 0 rgb(0 0 0 / 8%),
+    0 3px 6px -4px rgb(0 0 0 / 12%),
+    0 9px 28px 8px rgb(0 0 0 / 5%);
+}
+.folio-menu:is([role="menu"], [role="listbox"]) {
+  overflow-anchor: none;
+}
+.folio-menu :is([role^="menuitem"], [role="option"]) {
+  min-height: 24px;
+  margin: 2px 0;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  color: rgb(0 0 0 / 88%);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.folio-menu :is([role^="menuitem"], [role="option"]):is(:hover, :focus-visible) {
+  background: rgb(0 0 0 / 4%);
+  color: rgb(0 0 0 / 88%);
+}
+.folio-menu :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft) {
+  color: #1677ff;
+  background: #e6f4ff;
+}
+.folio-menu
+  :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft):is(
+    :hover,
+    :focus-visible,
+    :active
+  ) {
+  color: #1677ff;
+  background: #bae0ff;
+}
+.folio-menu :is([role^="menuitem"], [role="option"]):disabled {
+  color: rgb(0 0 0 / 25%);
+  background: transparent;
+  opacity: 1;
+}
+.folio-menu [role="menuitem"].text-ui-danger:not(:disabled) {
+  color: #ff4d4f;
+}
+.folio-menu [role="menuitem"].text-ui-danger:not(:disabled):hover {
+  color: white;
+  background: #ff4d4f;
+}
+
+/* Worksheet menus keep the shared menu geometry, with quieter semantic states. */
+.folio-menu.folio-sheet-menu {
+  background: var(--slate-1);
+  color: var(--slate-12);
+}
+.folio-menu.folio-sheet-menu [role^="menuitem"] {
+  min-height: 28px;
+  padding-inline: 8px;
+  color: var(--slate-12);
+}
+.folio-menu.folio-sheet-menu [role^="menuitem"]:is(:hover, :focus-visible) {
+  background: var(--slate-3);
+  color: var(--slate-12);
+}
+.folio-menu.folio-sheet-menu [aria-checked="true"] {
+  background: var(--blue-3);
+  color: var(--blue-11);
+}
+.folio-menu.folio-sheet-menu [aria-checked="true"]:is(:hover, :focus-visible) {
+  background: var(--blue-4);
+  color: var(--blue-11);
+}
+.folio-menu.folio-sheet-menu [role^="menuitem"]:disabled {
+  color: var(--slate-8);
+  background: transparent;
+}
+.folio-menu.folio-sheet-menu [role="menuitem"].text-ui-danger:not(:disabled) {
+  color: var(--red-11);
+}
+.folio-menu.folio-sheet-menu
+  [role="menuitem"].text-ui-danger:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--red-3);
+  color: var(--red-11);
+}
+@media (prefers-reduced-motion: reduce) {
+  .folio-menu :is([role^="menuitem"], [role="option"]) {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folio-tooltip {
+    animation: none;
+  }
+}
+
+/* Reserve only four pixels for horizontal scrolling; two toolbar rows still fit. */
+[data-sheet-toolbar] {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+[data-sheet-toolbar]::-webkit-scrollbar {
+  height: 4px;
+  width: 0;
+}
+[data-sheet-toolbar]::-webkit-scrollbar-thumb {
+  background: var(--slate-6);
+  border-radius: 4px;
+}
+[data-sheet-toolbar]::-webkit-scrollbar-track {
+  background: transparent;
+}
+@supports not selector(::-webkit-scrollbar) {
+  [data-sheet-toolbar] {
+    padding-block: 0;
+    scrollbar-width: thin;
+  }
+}

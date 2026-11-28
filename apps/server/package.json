@@ -1,0 +1,22 @@
+{
+  "name": "@folio/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp exec tsx watch src/index.ts",
+    "start": "vp node dist/index.mjs",
+    "typecheck": "vp exec tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@folio/core": "workspace:*",
+    "@folio/ui": "workspace:*",
+    "@zseven-w/sheet-sdk": "0.2.0",
+    "ws": "^8.18.0",
+    "yjs": "^13.6.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0",
+    "vite-plus": "catalog:"
+  }
+}
