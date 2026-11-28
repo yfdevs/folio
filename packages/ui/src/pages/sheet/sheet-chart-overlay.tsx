@@ -871,7 +871,7 @@ export function SheetChartOverlay({
               height: chart.height,
               maxWidth: "calc(100vw - 16px)",
             }}
-            className={`pointer-events-auto absolute flex flex-col overflow-hidden rounded-lg border bg-white shadow-md transition-shadow ${
+            className={`pointer-events-auto absolute flex flex-col overflow-hidden rounded-[var(--sheet-chart-radius)] border bg-white shadow-md transition-shadow [--sheet-chart-radius:10px] ${
               isSelected
                 ? "border-[#3370ff] ring-2 ring-[#3370ff]/20"
                 : "border-[#dee0e3] hover:border-[#b8c4e0]"
@@ -944,9 +944,12 @@ export function SheetChartOverlay({
                   e.preventDefault();
                   startDrag("resize", chart, e.clientX, e.clientY);
                 }}
-                className="absolute bottom-0 right-0 size-4 touch-none cursor-nwse-resize"
+                className="absolute bottom-0 right-0 size-4 touch-none cursor-nwse-resize text-[#b8bec7] hover:text-ui-accent"
               >
-                <span className="absolute bottom-1 right-1 block size-2 border-b-2 border-r-2 border-[#b8bec7]" />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0.5 right-0.5 size-[calc(var(--sheet-chart-radius)-3px)] rounded-br-full border-r-2 border-b-2 border-current"
+                />
               </div>
             )}
           </div>

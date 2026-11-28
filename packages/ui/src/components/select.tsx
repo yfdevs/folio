@@ -131,8 +131,9 @@ export function Select({
         className={cn(
           "inline-flex h-7 min-w-20 shrink-0 items-center justify-between gap-2 rounded-md border border-ui-border bg-ui-panel px-2 text-xs text-ui-text hover:bg-ui-hover",
           controlFocus,
-          position && "border-ui-accent bg-ui-accent-soft text-ui-accent-strong",
+          position && "bg-ui-accent-soft text-ui-accent-strong",
           className,
+          "enabled:focus:border-ui-accent enabled:aria-expanded:border-ui-accent",
         )}
       >
         <span className="truncate">{displayLabel ?? selected?.label ?? ""}</span>

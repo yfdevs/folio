@@ -1,6 +1,6 @@
 # 浮层统一记录
 
-公共菜单外观参考 [Ant Design Dropdown](https://ant.design/components/dropdown/)，按项目要求缩为紧凑尺寸：字体 12px、行高 18px、选项最低 24px、上下各 2px 间隙。面板内边距 4px、圆角 8px、选项圆角 4px。普通 hover 为浅灰色，选中浅蓝色，选中 hover 更深蓝色；阴影使用同一组 token。不依赖 Ant Design 组件。
+公共菜单外观参考 [Ant Design Dropdown](https://ant.design/components/dropdown/)，按项目要求缩为紧凑尺寸：字体 12px、行高 18px、选项最低 24px、左右内边距 8px、相邻选项间距 2px。面板内边距 4px、圆角 8px、选项圆角 4px。普通 hover 为浅灰色，选中浅蓝色，选中 hover 更深蓝色；阴影使用同一组 token。不依赖 Ant Design 组件。
 
 `theme.css` 的 `.folio-menu` 覆盖普通选项、单选菜单和 listbox 选项；各组件只保留布局。`MenuPortal` / `MenuPresence` 负责 120ms 展开、80ms 收起（仅淡入，不移动或缩放内容），退出时 inert、禁止拦截指针。`DialogSurface` / `DialogBackdrop` 负责统一面板和遮罩，`DialogPresence` / `SurfacePortal` 保留退出动画。减少动态效果时取消位移。
 

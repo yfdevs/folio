@@ -47,6 +47,8 @@ import {
 import {
   buildColorScaleRule,
   buildDataBarRule,
+  buildCellComponentRule,
+  CELL_COMPONENT_LABELS,
   COLOR_SCALE_PRESETS,
   COND_FMT_OPS,
   COND_FMT_PRESETS,
@@ -57,7 +59,9 @@ import {
   type ColorScalePresetId,
   type DataBarPresetId,
   type SheetRect,
+  type SheetCellComponentKind,
 } from "./sheet-rules";
+import { SheetCellComponent } from "./sheet-cell-component";
 import type { EvaluatedSheetMap } from "./workbook-engine";
 import { SheetChartsPanel, SheetPivotPanel } from "./sheet-analytics-panels";
 import {
@@ -199,7 +203,9 @@ export function SheetSidePanel({
   const [valFormError, setValFormError] = useState("");
 
   // Conditional Format form state
-  const [cfMode, setCfMode] = useState<"highlight" | "dataBar" | "colorScale">("highlight");
+  const [cfMode, setCfMode] = useState<
+    "highlight" | "dataBar" | "colorScale" | SheetCellComponentKind
+  >("highlight");
   const [cfOp, setCfOp] = useState<SheetCondFormatOp>("gt");
   const [cfVal1, setCfVal1] = useState("100");
   const [cfVal2, setCfVal2] = useState("");
@@ -297,7 +303,9 @@ export function SheetSidePanel({
     e.preventDefault();
     setCfFormError("");
     let rule: SheetConditionalFormat;
-    if (cfMode === "dataBar") {
+    if (cfMode === "progress" || cfMode === "rating" || cfMode === "checkbox") {
+      rule = buildCellComponentRule(selectionBoundsRect, cfMode);
+    } else if (cfMode === "dataBar") {
       rule = buildDataBarRule(selectionBoundsRect, cfDataBarPreset);
     } else if (cfMode === "colorScale") {
       rule = buildColorScaleRule(selectionBoundsRect, cfColorScalePreset);
@@ -696,6 +704,9 @@ export function SheetSidePanel({
                       { id: "highlight", label: "规则高亮" },
                       { id: "dataBar", label: "数据条" },
                       { id: "colorScale", label: "色阶" },
+                      { id: "progress", label: "进度条" },
+                      { id: "rating", label: "星级评分" },
+                      { id: "checkbox", label: "复选框" },
                     ] as const
                   ).map((item) => (
                     <button
@@ -793,6 +804,25 @@ export function SheetSidePanel({
                       </label>
                     </div>
                   </>
+                )}
+
+                {(cfMode === "progress" || cfMode === "rating" || cfMode === "checkbox") && (
+                  <div className="space-y-2">
+                    <div className="h-8 rounded-md border border-ui-border bg-ui-panel px-2">
+                      <SheetCellComponent
+                        kind={cfMode}
+                        value={cfMode === "rating" ? 3 : 0.65}
+                        onSelect={() => {}}
+                      />
+                    </div>
+                    <p className="text-xs text-ui-muted">
+                      {cfMode === "progress"
+                        ? "输入 0～1 或百分比，例如 0.65 或 65%；支持公式结果。"
+                        : cfMode === "rating"
+                          ? "数值范围为 0～5。点击星星修改评分，再次点击当前评分可清空。"
+                          : "使用 0/1 或 TRUE/FALSE 表示完成状态，点击方框切换。"}
+                    </p>
+                  </div>
                 )}
 
                 {cfMode === "dataBar" && (
@@ -949,7 +979,9 @@ export function SheetSidePanel({
                         </div>
                       </div>
                       <div className="mt-1.5 text-[12px] text-[#4b5058]">
-                        {visual?.kind === "dataBar" ? (
+                        {visual?.kind === "component" ? (
+                          CELL_COMPONENT_LABELS[visual.component]
+                        ) : visual?.kind === "dataBar" ? (
                           `${"数据条"} · ${visual.preset.label}`
                         ) : visual?.kind === "colorScale" ? (
                           `${"色阶"} · ${visual.preset.label}`

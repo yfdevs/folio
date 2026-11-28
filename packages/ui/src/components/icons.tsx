@@ -20,7 +20,6 @@ import solarCheckSquare from "@iconify-icons/solar/check-square-linear";
 import solarChecklist from "@iconify-icons/solar/checklist-linear";
 import solarClipboardList from "@iconify-icons/solar/clipboard-list-linear";
 import solarClockCircle from "@iconify-icons/solar/clock-circle-linear";
-import solarCloseSquare from "@iconify-icons/solar/close-square-linear";
 import solarCode from "@iconify-icons/solar/code-linear";
 import solarColumns2 from "@iconify-icons/solar/columns-2-linear";
 import solarColumns3 from "@iconify-icons/solar/columns-3-linear";
@@ -68,7 +67,6 @@ import solarPaintBrush from "@iconify-icons/solar/paint-brush-linear";
 import solarPaintBucket from "@iconify-icons/solar/paint-bucket-linear";
 import solarPalette from "@iconify-icons/solar/palette-linear";
 import solarPaperclip from "@iconify-icons/solar/paperclip-linear";
-import solarReply2 from "@iconify-icons/solar/reply-2-linear";
 import solarPaintRoller from "@iconify-icons/solar/paint-roller-linear";
 import solarPen from "@iconify-icons/solar/pen-linear";
 import solarPenNewSquare from "@iconify-icons/solar/pen-new-square-linear";
@@ -94,11 +92,11 @@ import solarSortAlphabetically from "@iconify-icons/solar/sort-alphabetically-li
 import solarSortFromBottomToTop from "@iconify-icons/solar/sort-from-bottom-to-top-linear";
 import solarExport from "@iconify-icons/solar/export-linear";
 import solarStars from "@iconify-icons/solar/stars-linear";
+import solarStar from "@iconify-icons/solar/star-linear";
 import solarStop from "@iconify-icons/solar/stop-linear";
 import solarStopwatch from "@iconify-icons/solar/stopwatch-linear";
 import solarStructure from "@iconify-icons/solar/structure-linear";
 import solarTable from "@iconify-icons/solar/table-linear";
-import solarTableCellsMerge from "@iconify-icons/solar/table-cells-merge-linear";
 import solarTableProperties from "@iconify-icons/solar/table-properties-linear";
 import solarTag from "@iconify-icons/solar/tag-linear";
 import solarText from "@iconify-icons/solar/text-linear";
@@ -123,7 +121,7 @@ import solarWidget2 from "@iconify-icons/solar/widget-2-linear";
 import solarWidget3 from "@iconify-icons/solar/widget-3-linear";
 
 export type AppIconProps = Omit<IconProps, "icon"> & { size?: number | string };
-export function createIcon(data: IconifyIcon, tint?: string) {
+export function createIcon(data: IconifyIcon, tint?: string, family: "solar" | "tabler" = "solar") {
   // Local, bundled SVG data is immutable. Reuse the glyph subtree so Iconify's
   // TrustedHTML conversion cannot replace every path on unrelated sheet updates.
   const glyph = (
@@ -134,9 +132,9 @@ export function createIcon(data: IconifyIcon, tint?: string) {
     />
   );
   const Component = forwardRef<SVGSVGElement, AppIconProps>(
-    ({ size = 18, strokeWidth = 1.5, color, ...props }, ref) => (
+    ({ size = 18, strokeWidth = family === "tabler" ? 2 : 1.5, color, ...props }, ref) => (
       <svg
-        data-icon-family="solar"
+        data-icon-family={family}
         strokeWidth={strokeWidth}
         ref={ref}
         xmlns="http://www.w3.org/2000/svg"
@@ -153,6 +151,65 @@ export function createIcon(data: IconifyIcon, tint?: string) {
   );
   return Component;
 }
+// Tabler Icons 3.52.0 (MIT), via https://icones.js.org/collection/tabler.
+function createSheetFormatIcon(body: string) {
+  return createIcon({ width: 24, height: 24, body }, undefined, "tabler");
+}
+
+export const SheetFormatBold = /* @__PURE__ */ createSheetFormatIcon(
+  '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 5h6a3.5 3.5 0 0 1 0 7H7zm6 7h1a3.5 3.5 0 0 1 0 7H7v-7"/>',
+);
+export const SheetFormatItalic = /* @__PURE__ */ createSheetFormatIcon(
+  '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5h6M7 19h6m1-14l-4 14"/>',
+);
+export const SheetFormatUnderline = /* @__PURE__ */ createSheetFormatIcon(
+  '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 5v5a5 5 0 0 0 10 0V5M5 19h14"/>',
+);
+export const SheetFormatStrikethrough = /* @__PURE__ */ createSheetFormatIcon(
+  '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-3-5.5A4 2 0 0 0 12 5h-1a3.5 3.5 0 0 0 0 7h2a3.5 3.5 0 0 1 0 7h-1.5a4 2 0 0 1-4-1.5"/>',
+);
+export const SheetFormatTextColor = /* @__PURE__ */ createSheetFormatIcon(
+  '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20V8a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v12M7 13h10"/>',
+);
+export const SheetFormatFill = /* @__PURE__ */ createSheetFormatIcon(
+  '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="m5 16l1.465 1.638a2 2 0 1 1-3.015.099zm8.737-6.263c2.299-2.3 3.23-5.095 2.081-6.245s-3.945-.217-6.244 2.082s-3.231 5.095-2.082 6.244s3.946.218 6.245-2.081"/><path d="M7.492 11.818c.362.362.768.676 1.208.934l6.895 4.047c1.078.557 2.255-.075 3.692-1.512s2.07-2.614 1.512-3.692q-.557-1.077-4.047-6.895a6 6 0 0 0-.934-1.208"/></g>',
+);
+export const SheetFormatBorders = /* @__PURE__ */ createSheetFormatIcon(
+  '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm0 6h16m-8-8v16"/>',
+);
+export const SheetFormatWrapText = /* @__PURE__ */ createSheetFormatIcon(
+  '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 18h5M4 12h13a3 3 0 0 1 0 6h-4l2-2m0 4l-2-2"/>',
+);
+export const SheetFormulaFunction = /* @__PURE__ */ createSheetFormatIcon(
+  '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M3 19a2 2 0 0 0 2 2c2 0 2-4 3-9s1-9 3-9a2 2 0 0 1 2 2M5 12h6m4 0 6 6m-6 0 6-6"/>',
+);
+
+// Tabler arrows-join.
+export const SheetFormatMerge = /* @__PURE__ */ createSheetFormatIcon(
+  '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M3 7h5l3.5 5H21M3 17h5l3.495-5m6.505 3 3-3-3-3"/>',
+);
+
+// Tabler file-export.
+export const SheetExportXlsx = /* @__PURE__ */ createSheetFormatIcon(
+  '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M11.5 21h-4.5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v5m-5 6h7m-3 -3l3 3l-3 3" /></g>',
+);
+// Tabler copy.
+export const SheetDuplicate = /* @__PURE__ */ createSheetFormatIcon(
+  '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" /><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></g>',
+);
+// Tabler dots.
+export const SheetMore = /* @__PURE__ */ createSheetFormatIcon(
+  '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /><path d="M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></g>',
+);
+// Tabler sort-ascending-letters.
+export const SheetSortAscending = /* @__PURE__ */ createSheetFormatIcon(
+  '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10v-5c0 -1.38 .62 -2 2 -2s2 .62 2 2v5m0 -3h-4" /><path d="M19 21h-4l4 -7h-4" /><path d="M4 15l3 3l3 -3" /><path d="M7 6v12" /></g>',
+);
+// Tabler sort-descending-letters.
+export const SheetSortDescending = /* @__PURE__ */ createSheetFormatIcon(
+  '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-5c0 -1.38 .62 -2 2 -2s2 .62 2 2v5m0 -3h-4" /><path d="M19 10h-4l4 -7h-4" /><path d="M4 15l3 3l3 -3" /><path d="M7 6v12" /></g>',
+);
+
 export const Activity = /* @__PURE__ */ createIcon(solarPulse);
 export const AlertTriangle = /* @__PURE__ */ createIcon(solarDangerTriangle);
 export const AlignCenter = /* @__PURE__ */ createIcon(solarTextAlignCenter);
@@ -228,7 +285,6 @@ export const Loader2 = /* @__PURE__ */ createIcon(solarRefreshCircle);
 export const Lock = /* @__PURE__ */ createIcon(solarLockKeyhole);
 export const Maximize2 = /* @__PURE__ */ createIcon(solarMaximize);
 export const Menu = /* @__PURE__ */ createIcon(solarHamburgerMenu);
-export const Merge = /* @__PURE__ */ createIcon(solarTableCellsMerge);
 export const MessageSquare = /* @__PURE__ */ createIcon(solarChatSquare);
 export const MessageSquarePlus = /* @__PURE__ */ createIcon(solarChatSquareAdd);
 export const Minimize2 = /* @__PURE__ */ createIcon(solarMinimize);
@@ -258,6 +314,7 @@ export const Share2 = /* @__PURE__ */ createIcon(solarShare);
 export const ShieldCheck = /* @__PURE__ */ createIcon(solarShieldCheck);
 export const Sigma = /* @__PURE__ */ createIcon(solarCalculatorMinimalistic);
 export const Sparkles = /* @__PURE__ */ createIcon(solarStars);
+export const Star = /* @__PURE__ */ createIcon(solarStar);
 export const SquareCheck = /* @__PURE__ */ createIcon(solarCheckSquare);
 export const Square = /* @__PURE__ */ createIcon(solarStop);
 export const Strikethrough = /* @__PURE__ */ createIcon(solarTextCross);
@@ -274,8 +331,9 @@ export const Users = /* @__PURE__ */ createIcon(solarUsersGroupRounded);
 export const Volume2 = /* @__PURE__ */ createIcon(solarVolumeLoud);
 export const Wand2 = /* @__PURE__ */ createIcon(solarMagicStick3);
 export const Workflow = /* @__PURE__ */ createIcon(solarDiagramUp);
-export const WrapText = /* @__PURE__ */ createIcon(solarReply2);
-export const X = /* @__PURE__ */ createIcon(solarCloseSquare);
+export const X = /* @__PURE__ */ createSheetFormatIcon(
+  '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" d="M18 6 6 18M6 6l12 12"/>',
+);
 export const SidebarClose = /* @__PURE__ */ createIcon(solarSidebarClose);
 export const Folder = /* @__PURE__ */ createIcon(solarFolder);
 export const Building = /* @__PURE__ */ createIcon(solarBuildings2);

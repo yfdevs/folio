@@ -1,5 +1,7 @@
 import { PanelIconButton } from "../../components/ui/panel-icon-button";
+import { Select } from "../../components/select";
 import { SheetDropdownDialog } from "./sheet-dropdown-dialog";
+import { SheetCellComponent } from "./sheet-cell-component";
 import { dropdownColor, dropdownValues, replaceValidationRange } from "./sheet-dropdown-model";
 import { SheetAxisMenu, autoAxisSize, type AxisMenuTarget, type AxisMenuAction } from "./sheet-axis-menu";
 import { navigateMenu } from "../../components/ui/menu-keyboard";
@@ -8,9 +10,9 @@ import { SheetPanelDrawer } from "./sheet-panel-drawer";
 import { DialogBackdrop } from "../../components/ui/dialog-motion";
 import { MenuPresence } from "../../components/ui/menu-motion";
 import { DialogPresence, DialogSurface } from "../../components/ui/dialog-motion";
-import { inputControl, primaryButton, formButton } from "../../components/ui/control-styles";
+import { inputControl, primaryButton, formButton, menuItem } from "../../components/ui/control-styles";
 import { SheetFunctionMenu } from "./sheet-function-menu";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { MenuPortal } from "../../components/ui/menu-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SheetDefinedName } from "@zseven-w/sheet-sdk/types";
@@ -53,7 +55,7 @@ import { ask, askText } from "../../components/ui/ask";
 import { ResourceTypeNotice } from "../resource-type-notice";
 import { ResourceReferencesButton } from "../resource-references-button";
 import { canCopyContent, canDownloadDocument } from "../document-copy";
-import { Plus, Minus, Check, ChevronDown, ChevronRight, Clock, Columns3, Eraser, Filter, History, Home, Lock, MessageSquare, MoreHorizontal, Pin, Printer, Rows3, Search, Share2, Tag, X } from "../../components/icons";
+import { Plus, Minus, Check, ChevronDown, ChevronRight, Clock, Columns3, Eraser, Filter, History, Home, Lock, MessageSquare, SheetMore, Pin, Printer, Rows3, Search, Share2, Tag, X } from "../../components/icons";
 import { FenwickVirtualizer } from "@zseven-w/render-gpu";
 import { columnName, pointKey, selected, selectionBounds, sheetAddress, type SheetPoint, type SheetSelection } from "@zseven-w/sheet-sdk/grid";
 import { isSafeSheetImageUrl } from "@zseven-w/sheet-sdk/formula-functions";
@@ -184,8 +186,9 @@ const EMPTY_DEFINED_NAMES: SheetDefinedName[] = [];
 
 const DEFAULT_COL_WIDTH = 105;
 const DEFAULT_ROW_HEIGHT = 27;
-const ROW_HEADER_WIDTH = 44;
+const ROW_HEADER_WIDTH = 64;
 const COL_HEADER_HEIGHT = 24;
+const formulaTextLayout = "whitespace-pre-wrap [overflow-wrap:break-word] pt-2 pr-3 leading-4 sm:pt-1.5";
 const VIRTUALIZE_ROW_THRESHOLD = 80;
 const VIRTUAL_ROW_OVERSCAN = 10;
 
@@ -291,7 +294,7 @@ function splitFormulaSegments(
   return out.length > 0 ? out : [{ text: formula, color: null }];
 }
 
-export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me: Me; onGlobalSearch?: () => void }) {
+export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId: number; me: Me; onGlobalSearch?: () => void; onEditName?: () => void }) {
   
   const qc = useQueryClient();
   const userId = me.user.id;
@@ -414,6 +417,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
   const [formulaCaret, setFormulaCaret] = useState(0);
   const [formulaAutoIdx, setFormulaAutoIdx] = useState(0);
   const [formulaDismissed, setFormulaDismissed] = useState(false);
+  const [formulaBarHeight, setFormulaBarHeight] = useState<number>();
   const [formulaAnchorRect, setFormulaAnchorRect] = useState<FormulaPopoverAnchorRect | null>(null);
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
@@ -422,6 +426,27 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
   const [templateHidden, setTemplateHidden] = useState(false);
   const [templateQuery, setTemplateQuery] = useState("");
   const [zoom, setZoom] = useState(100);
+  const [appearance, setAppearance] = useState(() => {
+    try {
+      const saved = localStorage.getItem("folio-appearance");
+      return saved === "dark" || saved === "light" ? saved : "system";
+    } catch {
+      return "system";
+    }
+  });
+  const [darkAppearance, setDarkAppearance] = useState(() => appearance === "dark" || (appearance === "system" && matchMedia("(prefers-color-scheme: dark)").matches));
+  useEffect(() => {
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const dark = appearance === "dark" || (appearance === "system" && system.matches);
+      document.documentElement.classList.toggle("dark", dark);
+      setDarkAppearance(dark);
+    };
+    apply();
+    system.addEventListener("change", apply);
+    try { localStorage.setItem("folio-appearance", appearance); } catch { /* Storage may be disabled. */ }
+    return () => system.removeEventListener("change", apply);
+  }, [appearance]);
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [redoStack, setRedoStack] = useState<UndoEntry[]>([]);
   const [collaborators, setCollaborators] = useState<RemoteCollaborator[]>([]);
@@ -468,8 +493,11 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
     if (scrollFrameRef.current !== null) cancelAnimationFrame(scrollFrameRef.current);
   }, []);
   const cellInputRef = useRef<HTMLInputElement>(null);
-  const formulaInputRef = useRef<HTMLInputElement>(null);
+  const formulaInputRef = useRef<HTMLTextAreaElement>(null);
+  const formulaBarRef = useRef<HTMLDivElement>(null);
   const formulaBarWrapRef = useRef<HTMLDivElement>(null);
+  const formulaHighlightRef = useRef<HTMLDivElement>(null);
+  const formulaResize = useRef<{ pointerId: number; y: number; height: number } | null>(null);
   const colHeaderRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const selectingRef = useRef(false);
@@ -599,7 +627,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
       wsRef.current = null;
       socket.close();
     };
-  }, [isSheetKind, workbook.isSuccess, sheetId, userId, qc, workbookQueryKey, commentsQueryKey, definedNamesQueryKey]);
+  }, [isSheetKind, workbook.isSuccess, sheetId, userId, me.user.name, qc, workbookQueryKey, commentsQueryKey, definedNamesQueryKey]);
 
   const isEditingAny = !!editing;
   useEffect(() => {
@@ -804,6 +832,11 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
   useEffect(() => {scheduleGridScroll();}, [scheduleGridScroll,activeSheet?.id,zoom,remoteSelections]);
   const focusedStyle: SheetCellStyle = focusedCell?.style ?? {};
   const displayedFormulaValue = editing ? editing.value : focusedCell?.raw ?? "";
+  useLayoutEffect(() => {
+    if (formulaHighlightRef.current && formulaInputRef.current) {
+      formulaHighlightRef.current.scrollTop = formulaInputRef.current.scrollTop;
+    }
+  }, [displayedFormulaValue, formulaBarHeight]);
 
   const visualCondBounds = useMemo(
     () => computeVisualCondFormatBounds(activeSheet?.conditionalFormats, gridMap.cellByKey, activeEvalMap),
@@ -834,7 +867,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
     updateAnchor();
     window.addEventListener("resize", updateAnchor);
     return () => window.removeEventListener("resize", updateAnchor);
-  }, [editing?.source, editing?.sheetId, editing?.point.row, editing?.point.col, editing?.value.startsWith("=")]);
+  }, [editing?.source, editing?.sheetId, editing?.point.row, editing?.point.col, editing?.value.startsWith("="), formulaBarHeight]);
 
   const activeFilterOptions = useMemo(
     () => (activeSheet && filterPopover ? collectColumnFilterOptions(activeSheet, activeEvalMap, filterPopover.col) : []),
@@ -2403,7 +2436,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
     return true;
   };
 
-  const syncFormulaCaretFromInput = (el: HTMLInputElement | null, source: "cell" | "formula", fallbackPos?: number) => {
+  const syncFormulaCaretFromInput = (el: HTMLInputElement | HTMLTextAreaElement | null, source: "cell" | "formula", fallbackPos?: number) => {
     const pos = el?.selectionStart ?? fallbackPos ?? 0;
     setFormulaCaret(pos);
     const anchorEl = source === "cell" ? el : formulaBarWrapRef.current;
@@ -2455,6 +2488,13 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
       return true;
     }
     return false;
+  };
+
+  const resizeFormulaBar = (bar: HTMLElement, height: number) => {
+    const style = getComputedStyle(bar);
+    const min = Number.parseFloat(style.minHeight);
+    const max = Number.parseFloat(style.maxHeight);
+    setFormulaBarHeight(Math.max(min, Math.min(max, Math.round(height))));
   };
 
   const openColumnFilter = (colIdx: number, rect?: DOMRect) => {
@@ -2605,7 +2645,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
 
         <div ref={moreMenuRef} className="relative shrink-0">
           <button type="button" aria-label={("更多操作")} aria-haspopup="menu" aria-expanded={moreMenuOpen} onClick={() => setMoreMenuOpen((v) => !v)} className="grid size-7 place-items-center rounded-md text-ui-muted outline-none hover:bg-ui-hover hover:text-ui-accent focus-visible:outline-2 focus-visible:outline-ui-ring">
-            <MoreHorizontal size={17} />
+            <SheetMore size={18} />
           </button>
           <MenuPresence>{moreMenuOpen && (
             <div role="menu" className="folio-menu absolute right-0 top-10 z-50 w-44 rounded-md border border-[#dee0e3] bg-white py-1 text-[13px] shadow-lg">
@@ -2619,9 +2659,9 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
           )}</MenuPresence>
         </div>
 
-        <span className="hidden shrink-0 sm:inline-flex">
+        <button type="button" aria-label="修改显示名称" title="修改显示名称" onClick={onEditName} disabled={!onEditName} className="inline-flex shrink-0 rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ui-ring">
           <Avatar name={me.user.name} color={colorFor(me.user.id - 1)} size={28} title={me.user.name} />
-        </span>
+        </button>
       </header>
 
       <input
@@ -2653,7 +2693,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
         onMoveSheet={(id, pos) => void handleWorksheetPatch(id, { pos })}
         onDeleteSheet={(id) => void handleDeleteSheet(id)}
         onToggleFullscreen={() => setFullscreen((v) => !v)}
-        onToggleToolbarCollapsed={() => setToolbarCollapsed(false)}
+        onToggleToolbarCollapsed={() => setToolbarCollapsed((collapsed) => !collapsed)}
       />
 
       {/* Formatting & Data Toolbar */}
@@ -2723,7 +2763,17 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
       )}
 
       {/* Name Box + fx + Formula Bar */}
-      <div className="relative flex h-[34px] min-w-0 shrink-0 items-center border-b border-[#e5e6eb] bg-white text-[12px] sm:h-[30px]">
+      <div
+        ref={formulaBarRef}
+        data-sheet-formula-bar
+        style={{ height: formulaBarHeight }}
+        className="relative flex h-[34px] min-h-[34px] max-h-[min(240px,max(34px,calc(100dvh-240px)))] min-w-0 shrink-0 items-start border-b border-[#e5e6eb] bg-white text-[12px] sm:h-[30px] sm:min-h-[30px]"
+      >
+        <div
+          data-sheet-address-wrap
+          style={{ width: ROW_HEADER_WIDTH * zoom / 100 }}
+          className="h-full shrink-0 border-r border-[#eef0f3]"
+        >
         <input
           aria-label={("单元格名称框")}
           data-sheet-address
@@ -2755,9 +2805,10 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
               }
             }
           }}
-          className="h-full w-12 shrink-0 border-r border-[#eef0f3] px-1.5 text-center text-[#4b5058] outline-none focus:bg-[#f5f7ff] sm:w-16 sm:px-2"
+          className="h-[33px] w-full min-w-0 px-1 text-center text-[#4b5058] outline-none focus:bg-[#f5f7ff] sm:h-[29px]"
         />
-        <div className="relative flex shrink-0 items-center">
+        </div>
+        <div className="relative flex h-[33px] shrink-0 items-center sm:h-[29px]">
           <SheetFunctionMenu disabled={!canEdit} onSelect={(snippet) => {
             beginEdit(selection.focus, snippet, "formula");
             const openIdx = snippet.indexOf("(");
@@ -2772,18 +2823,20 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
             });
           }} />
         </div>
-        <div ref={formulaBarWrapRef} className="relative flex h-full min-w-0 flex-1 items-center">
+        <div ref={formulaBarWrapRef} className="relative h-full min-w-0 flex-1">
           {displayedFormulaValue.startsWith("=") && formulaHighlights.length > 0 && (
             <div
+              ref={formulaHighlightRef}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre pr-3 text-[#1f2329]"
+              className={`pointer-events-none absolute inset-0 overflow-hidden text-[#1f2329] ${formulaTextLayout}`}
             >
               {splitFormulaSegments(displayedFormulaValue, formulaHighlights).map((seg, idx) => (
                 <span key={idx} style={seg.color ? { color: seg.color } : undefined}>{seg.text}</span>
               ))}
+              {displayedFormulaValue.endsWith("\n") && "\u200b"}
             </div>
           )}
-          <input
+          <textarea
             ref={formulaInputRef}
             aria-label={("公式编辑栏")}
             data-sheet-formula
@@ -2810,18 +2863,23 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
             onClick={(e) => syncFormulaCaretFromInput(e.currentTarget, "formula")}
             onSelect={(e) => syncFormulaCaretFromInput(e.currentTarget, "formula")}
             onKeyUp={(e) => syncFormulaCaretFromInput(e.currentTarget, "formula")}
+            onScroll={(e) => {
+              if (formulaHighlightRef.current) {
+                formulaHighlightRef.current.scrollTop = e.currentTarget.scrollTop;
+              }
+            }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing || !editing) return;
               if (handleFormulaPopupKeyDown(e)) return;
               if (e.key === "Escape") {
                 e.preventDefault();
                 setEditing(null);
-                gridRef.current?.focus();
-              } else if (e.key === "Enter" || e.key === "Tab") {
+                requestAnimationFrame(() => gridRef.current?.focus());
+              } else if (e.key === "Tab") {
                 e.preventDefault();
                 void commitActiveEdit().then((ok) => {
                   if (ok) {
-                    moveSelection(e.key === "Enter" ? (e.shiftKey ? -1 : 1) : 0, e.key === "Tab" ? (e.shiftKey ? -1 : 1) : 0, false);
+                    moveSelection(0, e.shiftKey ? -1 : 1, false);
                     gridRef.current?.focus();
                   }
                 });
@@ -2832,13 +2890,51 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
                 void commitActiveEdit();
               }
             }}
-            className={`h-full w-full min-w-0 bg-transparent pr-3 outline-none ${
+            className={`no-scrollbar relative block h-full w-full min-w-0 resize-none bg-transparent outline-none ${formulaTextLayout} ${
               displayedFormulaValue.startsWith("=") && formulaHighlights.length > 0
                 ? "text-transparent caret-[#1f2329]"
                 : "text-[#1f2329]"
             }`}
           />
         </div>
+          <button
+            type="button"
+            aria-label="调整公式编辑栏高度"
+            title="上下拖动调整公式编辑栏高度"
+            data-sheet-formula-resize
+            onPointerDown={(event) => {
+              const bar = formulaBarRef.current;
+              if (!bar || event.button !== 0 || !event.isPrimary) return;
+              event.preventDefault();
+              formulaResize.current = {
+                pointerId: event.pointerId,
+                y: event.clientY,
+                height: bar.getBoundingClientRect().height,
+              };
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+              const bar = formulaBarRef.current;
+              const drag = formulaResize.current;
+              if (!bar || drag?.pointerId !== event.pointerId) return;
+              resizeFormulaBar(bar, drag.height + event.clientY - drag.y);
+            }}
+            onLostPointerCapture={() => {
+              formulaResize.current = null;
+            }}
+            onKeyDown={(event) => {
+              const bar = formulaBarRef.current;
+              if (!bar) return;
+              if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                event.preventDefault();
+                const delta = event.key === "ArrowUp" ? -16 : 16;
+                resizeFormulaBar(bar, bar.getBoundingClientRect().height + delta);
+              } else if (event.key === "Home") {
+                event.preventDefault();
+                setFormulaBarHeight(undefined);
+              }
+            }}
+          />
       </div>
 
       <SheetFormulaBarAutocomplete
@@ -2862,6 +2958,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch }: { sheetId: number; me
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
       <SheetGpuGridLayer
+        dark={darkAppearance}
         scrollContainerRef={gridRef}
         activeSheet={activeSheet}
         visibleRows={visibleRows}
@@ -2987,7 +3084,7 @@ onClick={(e) => {
                         const headerRect = colHeaderRefs.current.get(cIdx)?.getBoundingClientRect() ?? e.currentTarget.getBoundingClientRect();
                         openColumnFilter(cIdx, headerRect);
                       }}
-onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();event.stopPropagation();event.currentTarget.dispatchEvent(new MouseEvent("click",{bubbles:true}));}}} className={`absolute right-1.5 size-5 cursor-pointer p-0.5 outline-none transition-[color,opacity] duration-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ui-ring ${colFiltered || filterOpenHere ? "text-ui-accent opacity-100" : activeSheet.filter?.enabled || activeCol ? "text-ui-muted opacity-100 hover:text-ui-accent" : "text-ui-muted opacity-0 group-hover/col:opacity-100 hover:text-ui-accent"}`} />
+onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();event.stopPropagation();event.currentTarget.dispatchEvent(new MouseEvent("click",{bubbles:true}));}}} className={`absolute right-1.5 size-5 cursor-pointer p-1 outline-none transition-[color,opacity] duration-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ui-ring ${colFiltered || filterOpenHere ? "text-ui-accent opacity-100" : activeSheet.filter?.enabled || activeCol ? "text-ui-muted opacity-100 hover:text-ui-accent" : "text-ui-muted opacity-0 group-hover/col:opacity-100 hover:text-ui-accent"}`} />
                   )}
                   <span
                     role="separator"
@@ -3193,14 +3290,19 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                   const showFillHandle = canEdit && !editing && rowIdx === b.bottom && colIdx === b.right;
 
                   const effectiveBg = condStyle?.bg || style.bg;
-                  const effectiveColor = condStyle?.color || style.color || "#1f2329";
+                  const rawColor = condStyle?.color || style.color || "#1f2329";
+                  const selectedDarkCell = darkAppearance && isSel && !isFocus;
+                  const effectiveColor = darkAppearance && (!effectiveBg || selectedDarkCell)
+                    ? (["#1f2329", "#000000", "#000", "black"].includes(rawColor)
+                      ? "#e8eaed" : `color-mix(in srgb, ${rawColor} 65%, #ffffff)`)
+                    : rawColor;
                   const effectiveBold = !!(condStyle?.bold || style.bold);
 
                   const cellBg = refHighlight
                     ? `${refHighlight.color}12`
                     : isSel && !isFocus && mergeInfo?.kind !== "master"
-                      ? "#e6f4ff"
-                      : effectiveBg || (protState.blocked ? "#fafbfc" : "#ffffff");
+                      ? (darkAppearance ? "#172f4a" : "#e6f4ff")
+                      : effectiveBg || (darkAppearance ? "#18191b" : protState.blocked ? "#fafbfc" : "#ffffff");
 
                   // Sticky panes are composited independently from the fixed GPU
                   // canvas. Keep fills and outlines with their DOM text whenever
@@ -3325,7 +3427,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                           />
                         )}
                         {!gpuCell && remoteMatches.map(({collab, bounds: rb}) => {
-                          const edge = "2px dashed " + colorFor(collab.userId - 1);
+                          const edge = "1.5px dashed " + colorFor(collab.userId - 1);
                           return <span key={collab.userId} data-remote-collab-outline={collab.userId} aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]" style={{
                             borderTop: rowIdx === rb.top ? edge : undefined,
                             borderBottom: rowIdx === rb.bottom ? edge : undefined,
@@ -3403,6 +3505,15 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                             }}
                             style={{ width: mergedW, height: mergedH }}
                             className="absolute left-0 top-0 z-[2] select-text border-2 border-[#1677ff] bg-white px-1 text-[12px] text-[#1f2329] outline-none"
+                          />
+                        ) : visualCond?.component ? (
+                          <SheetCellComponent
+                            kind={visualCond.component.kind}
+                            value={visualCond.component.value}
+                            onSelect={() => setSelection({ anchor: point, focus: point })}
+                            onChange={canEdit && !protState.blocked && !cell?.raw.startsWith("=") ? (value) => {
+                              void commitCellEdits([{ row: rowIdx, col: colIdx, raw: String(value), expectedRevision: cell?.revision ?? 0 }]);
+                            } : undefined}
                           />
                         ) : cellSparkline ? (
                           <div className="relative z-[1] flex h-full w-full items-center py-0.5">
@@ -3511,30 +3622,40 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                                 aria-label="下拉选项"
                                 data-sheet-dropdown-menu={key}
                                 onPointerDown={(evMenu) => evMenu.stopPropagation()}
-                                className="folio-menu absolute left-0 top-full z-50 mt-0.5 max-h-48 min-w-[120px] overflow-y-auto rounded-md border border-[#dee0e3] bg-white py-1 shadow-lg"
+                                className="folio-menu absolute left-0 top-full z-50 mt-0.5 max-h-48 min-w-[120px] overflow-y-auto bg-ui-panel"
                               >
-                                {(dropdownRule.options ?? []).map((opt) => (
-                                  <button
-                                    key={opt}
-                                    type="button"
-                                    role="option"
-                                    aria-selected={dropdownValues(cell?.raw ?? "", dropdownRule).includes(opt)}
-                                    data-sheet-dropdown-option={opt}
-                                    disabled={dropdownSaving}
-                                    onClick={async () => {
-                                      if (!dropdownRule.multiple) setDropdownCell(null);
-                                      const current = dropdownValues(cell?.raw ?? "", dropdownRule).filter(value => dropdownRule.options?.includes(value));
-                                      const raw = dropdownRule.multiple ? (current.includes(opt) ? current.filter(value => value !== opt) : [...current, opt]).join("\n") : opt;
-                                      setDropdownSaving(true);
-                                      try { await commitCellEdits([{ row: rowIdx, col: colIdx, raw }]); }
-                                      finally { setDropdownSaving(false); }
-                                    }}
-                                    className={`flex w-full items-center text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring ${dropdownValues(cell?.raw ?? "", dropdownRule).includes(opt) ? "bg-[#eef3ff] font-medium text-[#1677ff]" : "text-[#1f2329]"}`}
-                                  >
-                                    {dropdownRule.multiple && <span aria-hidden className={`mr-2 grid size-3.5 shrink-0 place-items-center rounded border ${dropdownValues(cell?.raw ?? "", dropdownRule).includes(opt) ? "border-ui-accent bg-ui-accent text-white" : "border-ui-border-strong"}`}>{dropdownValues(cell?.raw ?? "", dropdownRule).includes(opt) ? <Check size={12} /> : null}</span>}
-                                    <span className="truncate rounded-full px-1.5" style={{ backgroundColor: dropdownColor(dropdownRule, opt) }}>{opt}</span>
-                                  </button>
-                                ))}
+                                {(dropdownRule.options ?? []).map((opt) => {
+                                  const isSelected = dropdownValues(cell?.raw ?? "", dropdownRule).includes(opt);
+                                  const color = dropdownColor(dropdownRule, opt);
+                                  return (
+                                    <button
+                                      key={opt}
+                                      type="button"
+                                      role="option"
+                                      aria-selected={isSelected}
+                                      data-sheet-dropdown-option={opt}
+                                      disabled={dropdownSaving}
+                                      onClick={async () => {
+                                        if (!dropdownRule.multiple) setDropdownCell(null);
+                                        const current = dropdownValues(cell?.raw ?? "", dropdownRule).filter(value => dropdownRule.options?.includes(value));
+                                        const raw = dropdownRule.multiple ? (current.includes(opt) ? current.filter(value => value !== opt) : [...current, opt]).join("\n") : opt;
+                                        setDropdownSaving(true);
+                                        try { await commitCellEdits([{ row: rowIdx, col: colIdx, raw }]); }
+                                        finally { setDropdownSaving(false); }
+                                      }}
+                                      className={`${menuItem} text-left`}
+                                    >
+                                      {dropdownRule.multiple && (
+                                        <span aria-hidden className={`grid size-3.5 shrink-0 place-items-center rounded border ${isSelected ? "border-ui-accent bg-ui-accent text-white" : "border-ui-border-strong"}`}>
+                                          {isSelected && <Check size={12} />}
+                                        </span>
+                                      )}
+                                      <span className={color ? "truncate rounded-full px-1.5" : "truncate"} style={{ backgroundColor: color }}>
+                                        {opt}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
                               </div>
                             )}</MenuPresence>
                           </>
@@ -3731,15 +3852,22 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
       })()}
 
       {/* Bottom Status & Aggregation Bar */}
-      <footer className="flex h-8 shrink-0 items-center justify-between gap-2 border-t border-[#e5e6eb] bg-white px-3 text-[11px] text-[#646a73]">
+      <footer data-sheet-footer className="flex h-8 min-w-0 shrink-0 items-center justify-between gap-2 border-t border-ui-border bg-ui-panel px-3 text-[11px] text-ui-muted">
         <span role={errorMessage ? "alert" : undefined} className={`min-w-0 truncate ${errorMessage ? "text-[#d83931]" : statusMessage ? "text-[#1677ff]" : ""}`}>
-          {errorMessage || statusMessage || `${activeSheet.title} · ${activeSheet.rows.length}×${activeSheet.columns.length}`}
+          {errorMessage || statusMessage || `${activeSheet.title} · ${activeSheet.rows.length} 行 × ${activeSheet.columns.length} 列`}
         </span>
-        <div className="flex shrink-0 items-center gap-3">
-          {selectionSummary && <SheetSelectionStatsBar stats={selectionSummary} />}
-          <div className="flex items-center gap-1">
+        <div className="flex min-w-0 items-center gap-2">
+          {selectionSummary && <div className="mobile-scroll-x min-w-0"><SheetSelectionStatsBar stats={selectionSummary} /></div>}
+          <Select
+            ariaLabel="外观"
+            value={appearance}
+            onChange={setAppearance}
+            options={[{ value: "light", label: "浅色" }, { value: "dark", label: "深色" }, { value: "system", label: "跟随系统" }]}
+            className="h-6 min-w-0 shrink-0 gap-1 border-transparent bg-transparent px-1 text-[11px]"
+          />
+          <div className="flex shrink-0 items-center gap-0.5 border-l border-ui-border pl-1">
             <PanelIconButton aria-label="缩小" disabled={zoom <= 75} onClick={() => setZoom(z => Math.max(75, z - 25))}><Minus /></PanelIconButton>
-            <span>{zoom}%</span>
+            <button type="button" aria-label="恢复到 100% 缩放" title="恢复到 100% 缩放" onClick={() => setZoom(100)} className="h-6 min-w-10 rounded px-1 tabular-nums hover:bg-ui-hover focus-visible:outline-2 focus-visible:outline-ui-ring">{zoom}%</button>
             <PanelIconButton aria-label="放大" disabled={zoom >= 150} onClick={() => setZoom(z => Math.min(150, z + 25))}><Plus /></PanelIconButton>
           </div>
         </div>

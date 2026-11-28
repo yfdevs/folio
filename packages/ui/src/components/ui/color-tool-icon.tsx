@@ -1,4 +1,4 @@
-import { FontColor, Highlighter } from "../icons";
+import { SheetFormatFill, SheetFormatTextColor } from "../icons";
 
 function needsContrast(color: string): boolean {
   let hex = color.replace(/^#/, "");
@@ -13,30 +13,28 @@ function needsContrast(color: string): boolean {
 }
 
 export function ColorToolIcon({ kind, color }: { kind: "text" | "fill"; color?: string }) {
-  const Icon = kind === "text" ? FontColor : Highlighter;
+  const Icon = kind === "text" ? SheetFormatTextColor : SheetFormatFill;
+  const tint = color || (kind === "text" ? "var(--slate-12)" : "var(--slate-9)");
+  const lightColor = color && needsContrast(color);
   return (
     <span
       aria-hidden="true"
-      className="grid size-4 place-items-center"
+      className="flex flex-col items-center"
       data-tool-color={color || "none"}
     >
-      <Icon size={16} />
+      <Icon
+        size={18}
+        color={color || undefined}
+        style={lightColor ? { filter: "drop-shadow(0 0 0.75px var(--slate-11))" } : undefined}
+      />
+      <span
+        data-tool-color-indicator
+        className="h-0.5 w-3.5 rounded-full"
+        style={{
+          backgroundColor: tint,
+          boxShadow: lightColor ? "inset 0 0 0 0.5px var(--slate-11)" : undefined,
+        }}
+      />
     </span>
-  );
-}
-
-export function ColorToolIndicator({ kind, color }: { kind: "text" | "fill"; color?: string }) {
-  const tint = color || (kind === "text" ? "#1c2024" : "#60646c");
-  const light = needsContrast(tint);
-  return (
-    <span
-      aria-hidden="true"
-      data-tool-color-indicator
-      className="pointer-events-none absolute -left-1 top-1/2 h-3 w-[3.333px] -translate-y-1/2 rounded-sm"
-      style={{
-        backgroundColor: tint,
-        ...(light ? { boxShadow: "inset 0 0 0 0.5px #60646c" } : {}),
-      }}
-    />
   );
 }

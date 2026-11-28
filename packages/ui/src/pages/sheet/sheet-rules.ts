@@ -61,8 +61,15 @@ export const COLOR_SCALE_PRESETS: readonly ColorScalePreset[] = [
 ];
 
 const VISUAL_CF_PREFIX = "__cf_visual__:";
+export type SheetCellComponentKind = "progress" | "rating" | "checkbox";
+export const CELL_COMPONENT_LABELS: Record<SheetCellComponentKind, string> = {
+  progress: "进度条",
+  rating: "星级评分",
+  checkbox: "复选框",
+};
 
 export type ParsedVisualCondFormat =
+  | { kind: "component"; component: SheetCellComponentKind }
   | { kind: "dataBar"; preset: DataBarPreset }
   | { kind: "colorScale"; preset: ColorScalePreset };
 
@@ -73,6 +80,7 @@ export interface VisualCondFormatRangeBounds {
 }
 
 export interface VisualCondFormatResult {
+  component?: { kind: SheetCellComponentKind; value: number };
   dataBar?: {
     percent: number;
     barColor: string;
@@ -81,6 +89,13 @@ export interface VisualCondFormatResult {
   };
   colorScaleBg?: string;
   colorScalePresetId?: ColorScalePresetId;
+}
+
+export function buildCellComponentRule(rect: SheetRect, kind: SheetCellComponentKind): SheetConditionalFormat {
+  return {
+    id: makeRuleId("cf"), ...rect, op: "not_empty",
+    value1: `${VISUAL_CF_PREFIX}component:${kind}`,
+  };
 }
 
 export function buildDataBarRule(rect: SheetRect, presetId: DataBarPresetId = "blue"): SheetConditionalFormat {
@@ -112,6 +127,9 @@ export function parseVisualCondFormat(rule: SheetConditionalFormat): ParsedVisua
   if (v1.startsWith(VISUAL_CF_PREFIX)) {
     const rest = v1.slice(VISUAL_CF_PREFIX.length);
     const [kind, presetId] = rest.split(":");
+    if (kind === "component" && (presetId === "progress" || presetId === "rating" || presetId === "checkbox")) {
+      return { kind: "component", component: presetId };
+    }
     if (kind === "dataBar") {
       const preset = DATA_BAR_PRESETS.find((p) => p.id === presetId) ?? DATA_BAR_PRESETS[0];
       return { kind: "dataBar", preset };
@@ -180,7 +198,8 @@ export function computeVisualCondFormatBounds(
   const result = new Map<string, VisualCondFormatRangeBounds>();
   if (!rules || rules.length === 0) return result;
   for (const rule of rules) {
-    if (!parseVisualCondFormat(rule)) continue;
+    const parsed = parseVisualCondFormat(rule);
+    if (!parsed || parsed.kind === "component") continue;
     let min = Infinity;
     let max = -Infinity;
     let count = 0;
@@ -228,10 +247,23 @@ export function evaluateSheetVisualCondFormat(
   let dataBar: VisualCondFormatResult["dataBar"];
   let colorScaleBg: string | undefined;
   let colorScalePresetId: ColorScalePresetId | undefined;
+  let component: VisualCondFormatResult["component"];
 
   for (const rule of rules) {
     const parsed = parseVisualCondFormat(rule);
     if (!parsed || !pointInSheetRect(row, col, rule)) continue;
+    if (parsed.kind === "component") {
+      const numeric = extractNumericValue(raw, ev);
+      if (parsed.component === "checkbox") {
+        const text = raw.trim().toUpperCase();
+        if (ev?.kind === "boolean" || numeric === 0 || numeric === 1 || ["TRUE", "FALSE", ""].includes(text)) {
+          component = { kind: "checkbox", value: ev?.kind === "boolean" ? Number(ev.value) : Number(numeric === 1 || text === "TRUE") };
+        }
+      } else if (numeric !== null || !raw.trim()) {
+        component = { kind: parsed.component, value: numeric ?? 0 };
+      }
+      continue;
+    }
     const bounds = boundsByRuleId.get(rule.id);
     if (!bounds || bounds.count === 0) continue;
     if (numCached === undefined) numCached = extractNumericValue(raw, ev);
@@ -259,8 +291,9 @@ export function evaluateSheetVisualCondFormat(
     }
   }
 
-  if (!dataBar && !colorScaleBg) return null;
+  if (!dataBar && !colorScaleBg && !component) return null;
   return {
+    ...(component ? { component } : {}),
     ...(dataBar ? { dataBar } : {}),
     ...(colorScaleBg ? { colorScaleBg, colorScalePresetId } : {}),
   };

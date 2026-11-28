@@ -1,7 +1,7 @@
 import { ColorPalette } from "../../components/ui/color-palette";
 import { cn } from "../../lib/utils";
 import { Tooltip } from "../../components/ui/tooltip";
-import { ColorToolIcon, ColorToolIndicator } from "../../components/ui/color-tool-icon";
+import { ColorToolIcon } from "../../components/ui/color-tool-icon";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MenuPortal } from "../../components/ui/menu-motion";
 import type { SheetCellStyle, SheetNumFmt, SheetWorksheet } from "../../lib/api";
@@ -11,18 +11,17 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
-  ArrowDownAZ,
-  ArrowUpAZ,
+  SheetSortDescending,
+  SheetSortAscending,
   ArrowLeft,
   ArrowRight,
   BarChart3,
-  Bold,
   Brush,
   Check,
   ChevronDown,
   ChevronUp,
   Columns3,
-  Download,
+  SheetExportXlsx,
   Eraser,
   FileUp,
   Filter,
@@ -30,16 +29,14 @@ import {
   FoldVertical,
   History,
   Image as ImageIcon,
-  Italic,
   Layers,
   ListChecks,
   Lock,
   Maximize2,
   Menu,
-  Merge,
   MessageSquare,
   Minimize2,
-  MoreHorizontal,
+  SheetDuplicate,
   PanelTop,
   Plus,
   Pencil,
@@ -47,21 +44,26 @@ import {
   Redo2,
   Rows3,
   Search,
+  SheetFormatBold,
+  SheetFormatBorders,
+  SheetFormatItalic,
+  SheetFormatMerge,
+  SheetFormatStrikethrough,
+  SheetFormatUnderline,
+  SheetFormatWrapText,
   Sparkles,
-  Strikethrough,
   TableProperties,
-  Table2,
   Tag,
   Trash2,
-  Underline,
   Undo2,
-  WrapText,
 } from "../../components/icons";
 import { blue, slate, red, green } from "@radix-ui/colors";
 import {
   toolbarIcon,
-  utilityIcon,
-  compactUtilityIcon,
+  toolbarRowButton,
+  toolbarUtilityIcon,
+  compactToolbarUtilityIcon,
+  selectedToolbarControl,
   toolbarAction,
   menuPanel,
   menuItem,
@@ -82,12 +84,28 @@ const FONT_FAMILIES = [
 const FONT_SIZES = [10, 11, 12, 14, 16, 18, 24];
 const NUM_FORMATS: { id: SheetNumFmt; label: string }[] = [
   { id: "general", label: "常规" },
+  { id: "@", label: "文本" },
   { id: "currency", label: "¥ 货币" },
   { id: "percent", label: "% 百分比" },
   { id: "decimal2", label: "0.00 小数" },
   { id: "decimal1", label: "0.0 小数" },
   { id: "integer", label: "整数" },
+  { id: "0", label: "数字 1234" },
+  { id: "0.000", label: "小数 1234.567" },
+  { id: "#,##0", label: "千位分隔 1,234" },
+  { id: "#,##0.00", label: "千位分隔 1,234.00" },
+  { id: "0%", label: "百分比 12%" },
+  { id: "0.00%", label: "百分比 12.34%" },
+  { id: '"$"#,##0.00', label: "美元 $1,234.00" },
+  { id: '"€"#,##0.00', label: "欧元 €1,234.00" },
+  { id: "0.00E+00", label: "科学计数 1.23E+3" },
   { id: "date", label: "日期 YYYY-MM-DD" },
+  { id: "yyyy/mm/dd", label: "日期 YYYY/MM/DD" },
+  { id: 'yyyy"年"mm"月"dd"日"', label: "日期 YYYY年MM月DD日" },
+  { id: "yyyy-mm", label: "年月 YYYY-MM" },
+  { id: "hh:mm", label: "时间 HH:MM" },
+  { id: "hh:mm:ss", label: "时间 HH:MM:SS" },
+  { id: "yyyy-mm-dd hh:mm:ss", label: "日期时间 YYYY-MM-DD HH:MM:SS" },
 ];
 
 export type SheetBorderPreset = "all" | "outer" | "bottom" | "topBottom" | "none";
@@ -198,6 +216,7 @@ export function SheetTabsBar({
   const containerRef = useRef<HTMLDivElement>(null);
   const tabMenuRef = useRef<HTMLDivElement>(null);
   const tabTriggerRef = useRef<HTMLElement | SVGSVGElement | null>(null);
+  const toolbarToggleLabel = toolbarCollapsed ? "展开工具栏" : "收起工具栏";
   const [tabMenuPos, setTabMenuPos] = useState({ left: 0, top: 0 });
 
   useEffect(() => {
@@ -248,7 +267,7 @@ export function SheetTabsBar({
   return (
     <div
       ref={containerRef}
-      className="relative flex h-[34px] min-w-0 shrink-0 items-center gap-1 border-b border-ui-border bg-ui-canvas/70 px-2 sm:px-3"
+      className="relative flex h-[34px] min-w-0 shrink-0 items-center gap-1 border-b border-ui-border bg-ui-canvas/70 px-3"
       data-sheet-tabs
     >
       <div className="relative shrink-0">
@@ -269,7 +288,7 @@ export function SheetTabsBar({
               setTabMenuId(null);
               setListOpen((v) => !v);
             }}
-            className={cn(`${utilityIcon} ${listOpen ? selectedControl : ""}`)}
+            className={cn(`${toolbarUtilityIcon} ${listOpen ? selectedToolbarControl : ""}`)}
           >
             <Layers size={18} />
           </button>
@@ -325,7 +344,7 @@ export function SheetTabsBar({
           return (
             <div key={ws.id} className="relative shrink-0">
               <div
-                className={`group flex h-7 max-w-52 items-center rounded-md border px-0.5 text-xs transition-colors duration-150 ease-out motion-reduce:transition-none ${active ? "border-[var(--blue-7)] bg-[var(--blue-3)] text-[var(--blue-11)]" : "border-transparent text-[var(--slate-11)] hover:border-[var(--slate-6)] hover:bg-[var(--slate-3)]"}`}
+                className={`group flex h-7 min-w-24 max-w-60 items-center rounded-md border px-1 text-xs transition-colors duration-150 ease-out motion-reduce:transition-none ${active ? "border-[var(--blue-7)] bg-[var(--blue-3)] text-[var(--blue-11)]" : "border-transparent text-[var(--slate-11)] hover:border-[var(--slate-6)] hover:bg-[var(--slate-3)]"}`}
               >
                 <button
                   type="button"
@@ -358,7 +377,7 @@ export function SheetTabsBar({
                   onDoubleClick={() => {
                     if (canEdit) onRenameSheet(ws.id);
                   }}
-                  className="flex h-6 min-w-0 items-center rounded px-1.5 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+                  className="flex h-6 min-w-0 flex-1 items-center rounded px-2.5 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
                 >
                   <span className="grid min-w-0">
                     <span
@@ -485,7 +504,7 @@ export function SheetTabsBar({
               aria-label={"新建工作表"}
               data-sheet-add-tab
               onClick={onCreateSheet}
-              className={`${compactUtilityIcon} ml-0.5 border-dashed`}
+              className={`${toolbarUtilityIcon} ml-0.5 border-dashed`}
             >
               <Plus size={14} />
             </button>
@@ -493,17 +512,16 @@ export function SheetTabsBar({
         )}
       </div>
 
-      {toolbarCollapsed && onToggleToolbarCollapsed && (
-        <Tooltip title={"展开工具栏"}>
+      {onToggleToolbarCollapsed && (
+        <Tooltip title={toolbarToggleLabel}>
           <button
             type="button"
-
-            aria-label={"展开工具栏"}
+            aria-label={toolbarToggleLabel}
             onClick={onToggleToolbarCollapsed}
-            className={compactUtilityIcon}
-            aria-expanded={false}
+            className={compactToolbarUtilityIcon}
+            aria-expanded={!toolbarCollapsed}
           >
-            <ChevronDown size={14} />
+            {toolbarCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
           </button>
         </Tooltip>
       )}
@@ -513,7 +531,7 @@ export function SheetTabsBar({
 
           aria-label={fullscreen ? "退出全屏" : "全屏显示"}
           onClick={onToggleFullscreen}
-          className={cn(`${compactUtilityIcon} ${fullscreen ? selectedControl : ""}`)}
+          className={cn(`${compactToolbarUtilityIcon} ${fullscreen ? selectedToolbarControl : ""}`)}
           aria-pressed={fullscreen}
         >
           {fullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
@@ -603,7 +621,7 @@ const MENU_METRICS: Record<ToolbarMenuId, { width: number; estHeight: number }> 
   border: { width: 184, estHeight: 224 },
   color: { width: 272, estHeight: 360 },
   bg: { width: 272, estHeight: 360 },
-  numfmt: { width: 192, estHeight: 272 },
+  numfmt: { width: 288, estHeight: 360 },
   freeze: { width: 192, estHeight: 160 },
 };
 
@@ -751,24 +769,27 @@ export function SheetToolbar(props: SheetToolbarProps) {
     onClick: (e: React.MouseEvent<HTMLElement>) => void,
     children: React.ReactNode,
     dataAttr?: string,
-  ) => (
-    <Tooltip title={label}>
-      <button
-        type="button"
-
-        aria-label={label}
-        aria-pressed={active || undefined}
-        aria-haspopup={["字体颜色", "单元格填充"].includes(label) ? "menu" : undefined}
-        aria-expanded={["字体颜色", "单元格填充"].includes(label) ? active : undefined}
-        disabled={disabled}
-        onClick={onClick}
-        data-sheet-tool={dataAttr}
-        className={cn(`${toolbarIcon} ${active ? selectedControl : ""}`)}
-      >
-        {children}
-      </button>
-    </Tooltip>
-  );
+    colorMenu?: "color" | "bg",
+  ) => {
+    const expanded = colorMenu ? openMenu?.id === colorMenu : undefined;
+    return (
+      <Tooltip title={label}>
+        <button
+          type="button"
+          aria-label={label}
+          aria-pressed={colorMenu ? undefined : active || undefined}
+          aria-haspopup={colorMenu ? "dialog" : undefined}
+          aria-expanded={expanded}
+          disabled={disabled}
+          onClick={onClick}
+          data-sheet-tool={dataAttr}
+          className={cn(toolbarIcon, (active || expanded) && selectedToolbarControl)}
+        >
+          {children}
+        </button>
+      </Tooltip>
+    );
+  };
 
   const labeledBtn = (
     label: string,
@@ -795,7 +816,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               ? openMenu?.id === "freeze"
               : undefined
       }
-      className={cn(`${toolbarAction} ${active ? selectedControl : ""}`)}
+      className={cn(`${toolbarAction} ${active ? selectedToolbarControl : ""}`)}
     >
       {children}
       <span>{label}</span>
@@ -837,7 +858,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
                 closeMenu(true);
                 onTriggerImport();
               }}
-              className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+              className={menuItem}
             >
               <FileUp size={14} />
               {"导入 XLSX"}
@@ -851,9 +872,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
                 closeMenu(true);
                 onExport();
               }}
-              className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+              className={menuItem}
             >
-              <Download size={14} />
+              <SheetExportXlsx size={14} />
               {"导出 XLSX"}
             </button>
           )}
@@ -866,7 +887,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
                 closeMenu(true);
                 onOpenPrint();
               }}
-              className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+              className={menuItem}
             >
               <Printer size={14} />
               {"打印 / 导出 PDF"}
@@ -880,9 +901,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
                 closeMenu(true);
                 onDuplicate();
               }}
-              className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+              className={menuItem}
             >
-              <MoreHorizontal size={14} />
+              <SheetDuplicate size={14} />
               {"创建副本"}
             </button>
           )}
@@ -895,7 +916,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onTogglePanel("versions");
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+            className={menuItem}
           >
             <History size={14} />
             {"历史版本"}
@@ -932,7 +953,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onInsertRowAbove();
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+            className={menuItem}
           >
             <Rows3 size={14} />
             {"上方插入行"}
@@ -944,7 +965,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onInsertRowBelow();
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+            className={menuItem}
           >
             <Rows3 size={14} />
             {"下方插入行"}
@@ -956,7 +977,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onInsertColLeft();
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+            className={menuItem}
           >
             <Columns3 size={14} />
             {"左侧插入列"}
@@ -968,7 +989,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onInsertColRight();
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2.5 rounded-md px-2.5 outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+            className={menuItem}
           >
             <Columns3 size={14} />
             {"右侧插入列"}
@@ -981,7 +1002,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onDeleteRow();
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2 px-3 text-ui-danger hover:bg-ui-danger-soft"
+            className={`${menuItem} text-ui-danger`}
           >
             <Trash2 size={14} />
             {"删除当前行"}
@@ -993,7 +1014,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onDeleteCol();
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2 px-3 text-ui-danger hover:bg-ui-danger-soft"
+            className={`${menuItem} text-ui-danger`}
           >
             <Trash2 size={14} />
             {"删除当前列"}
@@ -1082,9 +1103,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
           aria-label={"边框样式"}
           data-sheet-toolbar-menu="border"
           style={{ left: pos.left, top: pos.top, width: pos.width }}
-          className={`${baseMenuCls} p-1.5 text-[12px]`}
+          className={`${baseMenuCls} text-[12px]`}
         >
-          <div className="space-y-0.5">
+          <div>
             {BORDER_PRESETS.map((item) => (
               <button
                 key={item.id}
@@ -1099,7 +1120,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
                     onToggleBorder();
                   }
                 }}
-                className="flex my-0.5 min-h-7 w-full text-xs items-center gap-2.5 rounded-md px-2.5 text-left text-ui-text hover:bg-ui-hover"
+                className={`${menuItem} text-left`}
               >
                 <BorderPresetIcon preset={item.id} />
                 <span>{item.label}</span>
@@ -1193,7 +1214,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onFreezeRows(1, 0);
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center rounded-md px-2.5 text-left outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+            className={`${menuItem} text-left`}
           >
             {"冻结首行"}
           </button>
@@ -1204,7 +1225,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onFreezeRows(0, 1);
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center rounded-md px-2.5 text-left outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+            className={`${menuItem} text-left`}
           >
             {"冻结首列"}
           </button>
@@ -1215,7 +1236,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onFreezeRows(1, 1);
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center rounded-md px-2.5 text-left outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+            className={`${menuItem} text-left`}
           >
             {"同时冻结首行首列"}
           </button>
@@ -1226,7 +1247,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               closeMenu(true);
               onFreezeRows(0, 0);
             }}
-            className="flex my-0.5 min-h-7 w-full text-xs items-center rounded-md px-2.5 text-left outline-none hover:bg-ui-hover focus-visible:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring"
+            className={`${menuItem} text-left`}
           >
             {"取消冻结"}
           </button>
@@ -1245,7 +1266,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
       onKeyDown={(event) => {
         if (event.key === "ArrowDown" && !openMenu) {
           const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
-            'button[aria-haspopup="menu"]',
+            'button[aria-haspopup="menu"], button[aria-haspopup="dialog"]',
           );
           if (button) {
             event.preventDefault();
@@ -1254,46 +1275,57 @@ export function SheetToolbar(props: SheetToolbarProps) {
           }
         }
       }}
-      className="relative flex h-[68px] min-w-0 shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap border-b border-ui-border bg-ui-panel px-3 py-0.5"
+      className="relative flex min-w-0 shrink-0 items-center gap-2 whitespace-nowrap border-b border-ui-border bg-ui-canvas"
       data-sheet-toolbar
     >
-      <div className="relative shrink-0">
-        {labeledBtn(
-          "菜单",
-          openMenu?.id === "file",
-          false,
-          (e) => toggleMenu("file", e),
-          <Menu size={18} />,
-        )}
-      </div>
+      <div className="folio-sheet-toolbar-strip">
+        <div
+          role="group"
+          aria-label="常用操作"
+          className="folio-sheet-toolbar-group folio-sheet-toolbar-group--compact"
+        >
+          {labeledBtn(
+            "菜单",
+            openMenu?.id === "file",
+            false,
+            (e) => toggleMenu("file", e),
+            <Menu size={18} />,
+          )}
 
-      {labeledBtn("撤销", false, !canEdit || !canUndo, onUndo, <Undo2 size={18} />, "undo")}
-      {labeledBtn("重做", false, !canEdit || !canRedo, onRedo, <Redo2 size={18} />, "redo")}
-      {labeledBtn(
-        "格式刷",
-        formatBrushActive,
-        !canEdit,
-        onToggleFormatBrush,
-        <Brush size={18} />,
-        "format-brush",
-      )}
-      {labeledBtn("清除格式", false, !canEdit, onClearFormat, <Eraser size={18} />, "clear-format")}
+          {labeledBtn("撤销", false, !canEdit || !canUndo, onUndo, <Undo2 size={18} />, "undo")}
+          {labeledBtn("重做", false, !canEdit || !canRedo, onRedo, <Redo2 size={18} />, "redo")}
+          {labeledBtn(
+            "格式刷",
+            formatBrushActive,
+            !canEdit,
+            onToggleFormatBrush,
+            <Brush size={18} />,
+            "format-brush",
+          )}
+          {labeledBtn(
+            "清除格式",
+            false,
+            !canEdit,
+            onClearFormat,
+            <Eraser size={18} />,
+            "clear-format",
+          )}
 
-      <div className="relative shrink-0">
-        {labeledBtn(
-          "插入",
-          openMenu?.id === "insert",
-          !canEdit,
-          (e) => toggleMenu("insert", e),
-          <Plus size={18} />,
-        )}
-      </div>
+          {labeledBtn(
+            "插入",
+            openMenu?.id === "insert",
+            !canEdit,
+            (e) => toggleMenu("insert", e),
+            <Plus size={18} />,
+          )}
+        </div>
 
-      <span aria-hidden="true" className="mx-2 h-7 w-px shrink-0 self-center bg-ui-border/70" />
-
-      <div className="folio-format-tools flex shrink-0 flex-col gap-0.5 px-0.5">
-        <div className="flex h-7 items-center gap-1 text-[12px] text-ui-muted">
-          <div className="relative">
+        <div
+          role="group"
+          aria-label="字体和边框"
+          className="folio-sheet-toolbar-group folio-sheet-toolbar-group--stacked folio-format-tools"
+        >
+          <div className="folio-sheet-toolbar-row">
             <button
               type="button"
               aria-label={"字体"}
@@ -1302,7 +1334,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
               disabled={!canEdit}
               onClick={(e) => toggleMenu("font", e)}
               className={cn(
-                `flex h-7 w-[104px] items-center justify-between gap-1 rounded px-1.5 text-[12px] text-ui-muted enabled:hover:bg-ui-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-ring disabled:cursor-not-allowed disabled:opacity-40 ${openMenu?.id === "font" ? "bg-ui-accent-soft text-ui-accent-strong" : ""}`,
+                toolbarRowButton,
+                "w-[82px] min-w-0 grow justify-between gap-1 px-1.5",
+                openMenu?.id === "font" && selectedToolbarControl,
               )}
             >
               <span className="truncate">
@@ -1310,10 +1344,8 @@ export function SheetToolbar(props: SheetToolbarProps) {
                   activeStyle.fontFamily ||
                   "默认字体"}
               </span>
-              <ChevronDown size={12} className="shrink-0 text-ui-muted" />
+              <ChevronDown size={12} className="shrink-0" />
             </button>
-          </div>
-          <div className="relative">
             <button
               type="button"
               aria-label={"字号"}
@@ -1322,401 +1354,389 @@ export function SheetToolbar(props: SheetToolbarProps) {
               disabled={!canEdit}
               onClick={(e) => toggleMenu("size", e)}
               className={cn(
-                `flex h-7 w-12 items-center justify-between gap-1 rounded px-1.5 text-[12px] text-ui-muted enabled:hover:bg-ui-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-ring disabled:cursor-not-allowed disabled:opacity-40 ${openMenu?.id === "size" ? "bg-ui-accent-soft text-ui-accent-strong" : ""}`,
+                toolbarRowButton,
+                "w-11 tabular-nums justify-between gap-1 px-1.5",
+                openMenu?.id === "size" && selectedToolbarControl,
               )}
             >
               <span>{activeStyle.fontSize || 12}</span>
-              <ChevronDown size={12} className="shrink-0 text-ui-muted" />
+              <ChevronDown size={12} className="shrink-0" />
             </button>
-          </div>
-          <Tooltip title={"边框"}>
-            <button
-              type="button"
+            <Tooltip title={"边框"}>
+              <button
+                type="button"
 
-              aria-label={"边框"}
-              aria-expanded={openMenu?.id === "border"}
-              aria-haspopup="menu"
-              disabled={!canEdit}
-              data-sheet-tool="borders"
-              onClick={(e) => toggleMenu("border", e)}
-              className={cn(
-                `inline-flex h-7 items-center gap-0.5 rounded px-1.5 text-ui-muted transition-colors enabled:hover:bg-ui-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-ring disabled:cursor-not-allowed disabled:opacity-40 ${
-                  hasAnyBorders || openMenu?.id === "border"
-                    ? "bg-ui-accent-soft text-ui-accent-strong"
-                    : ""
-                }`,
-              )}
-            >
-              <Table2 size={18} />
-              <ChevronDown size={12} className="text-ui-muted" />
-            </button>
-          </Tooltip>
-        </div>
-        <div data-sheet-format-row className="flex h-7 items-center gap-0.5">
-          {iconBtn(
-            "粗体",
-            !!activeStyle.bold,
-            !canEdit,
-            () => onStylePatch({ bold: !activeStyle.bold }),
-            <Bold size={16} />,
-            "bold",
-          )}
-          {iconBtn(
-            "斜体",
-            !!activeStyle.italic,
-            !canEdit,
-            () => onStylePatch({ italic: !activeStyle.italic }),
-            <Italic size={16} />,
-            "italic",
-          )}
-          {iconBtn(
-            "下划线",
-            !!activeStyle.underline,
-            !canEdit,
-            () => onStylePatch({ underline: !activeStyle.underline }),
-            <Underline size={16} viewBox="1 1 22 22" />,
-            "underline",
-          )}
-          {iconBtn(
-            "删除线",
-            !!activeStyle.strike,
-            !canEdit,
-            () => onStylePatch({ strike: !activeStyle.strike }),
-            <Strikethrough size={16} viewBox="1 1 22 22" />,
-            "strike",
-          )}
-          <span aria-hidden="true" className="mx-0.5 h-3.5 w-px shrink-0 bg-ui-border" />
-          <div className="relative ml-1">
+                aria-label={"边框"}
+                aria-expanded={openMenu?.id === "border"}
+                aria-haspopup="menu"
+                disabled={!canEdit}
+                data-sheet-tool="borders"
+                onClick={(e) => toggleMenu("border", e)}
+                className={cn(
+                  toolbarRowButton,
+                  "w-9 justify-center gap-0.5",
+                  (hasAnyBorders || openMenu?.id === "border") && selectedToolbarControl,
+                )}
+              >
+                <SheetFormatBorders size={18} />
+                <ChevronDown size={12} />
+              </button>
+            </Tooltip>
+          </div>
+          <div data-sheet-format-row className="folio-sheet-toolbar-row">
+            {iconBtn(
+              "粗体",
+              !!activeStyle.bold,
+              !canEdit,
+              () => onStylePatch({ bold: !activeStyle.bold }),
+              <SheetFormatBold size={20} />,
+              "bold",
+            )}
+            {iconBtn(
+              "斜体",
+              !!activeStyle.italic,
+              !canEdit,
+              () => onStylePatch({ italic: !activeStyle.italic }),
+              <SheetFormatItalic size={20} />,
+              "italic",
+            )}
+            {iconBtn(
+              "下划线",
+              !!activeStyle.underline,
+              !canEdit,
+              () => onStylePatch({ underline: !activeStyle.underline }),
+              <SheetFormatUnderline size={20} />,
+              "underline",
+            )}
+            {iconBtn(
+              "删除线",
+              !!activeStyle.strike,
+              !canEdit,
+              () => onStylePatch({ strike: !activeStyle.strike }),
+              <SheetFormatStrikethrough size={20} />,
+              "strike",
+            )}
             {iconBtn(
               "字体颜色",
-              openMenu?.id === "color",
+              !!activeStyle.color,
               !canEdit,
               (e) => toggleMenu("color", e),
               <ColorToolIcon kind="text" color={activeStyle.color} />,
               "font-color",
+              "color",
             )}
-            <ColorToolIndicator kind="text" color={activeStyle.color} />
-          </div>
-          <div className="relative ml-1">
             {iconBtn(
               "单元格填充",
-              openMenu?.id === "bg",
+              !!activeStyle.bg,
               !canEdit,
               (e) => toggleMenu("bg", e),
               <ColorToolIcon kind="fill" color={activeStyle.bg} />,
               "fill-color",
+              "bg",
             )}
-            <ColorToolIndicator kind="fill" color={activeStyle.bg} />
           </div>
         </div>
-      </div>
 
-      <span aria-hidden="true" className="mx-2 h-7 w-px shrink-0 self-center bg-ui-border/70" />
-
-      <div className="folio-format-tools flex shrink-0 flex-col gap-0.5">
-        <div className="flex items-center gap-0.5">
-          {iconBtn(
-            "左对齐",
-            activeStyle.align === "left",
-            !canEdit,
-            () => onStylePatch({ align: activeStyle.align === "left" ? "" : "left" }),
-            <AlignLeft size={18} />,
-            "align-left",
-          )}
-          {iconBtn(
-            "水平居中",
-            activeStyle.align === "center",
-            !canEdit,
-            () => onStylePatch({ align: activeStyle.align === "center" ? "" : "center" }),
-            <AlignCenter size={18} />,
-            "align-center",
-          )}
-          {iconBtn(
-            "右对齐",
-            activeStyle.align === "right",
-            !canEdit,
-            () => onStylePatch({ align: activeStyle.align === "right" ? "" : "right" }),
-            <AlignRight size={18} />,
-            "align-right",
-          )}
-          {iconBtn(
-            "自动换行",
-            !!activeStyle.wrap,
-            !canEdit,
-            () => onStylePatch({ wrap: !activeStyle.wrap }),
-            <WrapText size={18} />,
-            "wrap",
-          )}
+        <div
+          role="group"
+          aria-label="对齐和合并"
+          className="folio-sheet-toolbar-group folio-sheet-toolbar-group--stacked folio-format-tools"
+        >
+          <div className="folio-sheet-toolbar-row">
+            {iconBtn(
+              "左对齐",
+              activeStyle.align === "left",
+              !canEdit,
+              () => onStylePatch({ align: activeStyle.align === "left" ? "" : "left" }),
+              <AlignLeft size={18} />,
+              "align-left",
+            )}
+            {iconBtn(
+              "水平居中",
+              activeStyle.align === "center",
+              !canEdit,
+              () => onStylePatch({ align: activeStyle.align === "center" ? "" : "center" }),
+              <AlignCenter size={18} />,
+              "align-center",
+            )}
+            {iconBtn(
+              "右对齐",
+              activeStyle.align === "right",
+              !canEdit,
+              () => onStylePatch({ align: activeStyle.align === "right" ? "" : "right" }),
+              <AlignRight size={18} />,
+              "align-right",
+            )}
+            {iconBtn(
+              "自动换行",
+              !!activeStyle.wrap,
+              !canEdit,
+              () => onStylePatch({ wrap: !activeStyle.wrap }),
+              <SheetFormatWrapText size={18} />,
+              "wrap",
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={!canEdit}
+            onClick={onToggleMerge}
+            data-sheet-tool="merge"
+            aria-pressed={isMerged}
+            className={cn(toolbarRowButton, "gap-1.5 px-1.5", isMerged && selectedToolbarControl)}
+          >
+            <SheetFormatMerge size={18} />
+            <span>{isMerged ? "取消合并" : "合并单元格"}</span>
+          </button>
         </div>
-        <button
-          type="button"
-          disabled={!canEdit}
-          onClick={onToggleMerge}
-          data-sheet-tool="merge"
-          aria-pressed={isMerged}
-          className={cn(
-            `flex h-7 items-center gap-1.5 rounded px-1.5 text-xs outline-none enabled:hover:bg-ui-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring disabled:opacity-45 ${isMerged ? "bg-ui-accent-soft text-ui-accent-strong" : "text-ui-muted"}`,
-          )}
-        >
-          <Merge size={16} />
-          <span>{isMerged ? "取消合并" : "合并单元格"}</span>
-        </button>
-      </div>
 
-      <span aria-hidden="true" className="mx-2 h-7 w-px shrink-0 self-center bg-ui-border/70" />
-
-      <div className="relative flex shrink-0 flex-col gap-0.5">
-        <button
-          type="button"
-          disabled={!canEdit}
-          aria-expanded={openMenu?.id === "numfmt"}
-          data-sheet-tool="numfmt"
-          aria-haspopup="menu"
-          aria-label={"数字格式"}
-          onClick={(e) => toggleMenu("numfmt", e)}
-          className={cn(
-            `flex h-7 shrink-0 items-center justify-between gap-2 rounded px-1.5 text-[12px] text-ui-muted enabled:hover:bg-ui-hover disabled:opacity-45 ${openMenu?.id === "numfmt" ? "bg-ui-accent-soft text-ui-accent-strong" : ""}`,
-          )}
+        <div
+          role="group"
+          aria-label="数字格式"
+          className="folio-sheet-toolbar-group folio-sheet-toolbar-group--stacked"
         >
-          <span>{activeFmtLabel}</span>
-          <ChevronDown size={12} className="text-ui-muted" />
-        </button>
-        <div className="flex items-center gap-0.5">
-          {iconBtn(
-            "¥ 货币",
-            activeStyle.numFmt === "currency",
-            !canEdit,
-            () =>
-              onStylePatch({ numFmt: activeStyle.numFmt === "currency" ? "general" : "currency" }),
-            <span className="text-[12px] font-medium leading-none">¥</span>,
-            "fmt-currency",
-          )}
-          {iconBtn(
-            "% 百分比",
-            activeStyle.numFmt === "percent",
-            !canEdit,
-            () =>
-              onStylePatch({ numFmt: activeStyle.numFmt === "percent" ? "general" : "percent" }),
-            <span className="text-[12px] font-medium leading-none">%</span>,
-            "fmt-percent",
-          )}
-          {iconBtn(
-            "0.00 小数",
-            activeStyle.numFmt === "decimal2",
-            !canEdit,
-            () =>
-              onStylePatch({ numFmt: activeStyle.numFmt === "decimal2" ? "general" : "decimal2" }),
-            <span className="text-xs font-medium leading-none">.00</span>,
-            "fmt-decimal2",
-          )}
-          {iconBtn(
-            "0.0 小数",
-            activeStyle.numFmt === "decimal1",
-            !canEdit,
-            () =>
-              onStylePatch({ numFmt: activeStyle.numFmt === "decimal1" ? "general" : "decimal1" }),
-            <span className="text-xs font-medium leading-none">.0</span>,
-            "fmt-decimal1",
-          )}
+          <button
+            type="button"
+            disabled={!canEdit}
+            aria-expanded={openMenu?.id === "numfmt"}
+            data-sheet-tool="numfmt"
+            aria-haspopup="menu"
+            aria-label={"数字格式"}
+            onClick={(e) => toggleMenu("numfmt", e)}
+            className={cn(
+              toolbarRowButton,
+              "justify-between gap-2 px-1.5",
+              openMenu?.id === "numfmt" && selectedToolbarControl,
+            )}
+          >
+            <span>{activeFmtLabel}</span>
+            <ChevronDown size={12} />
+          </button>
+          <div className="folio-sheet-toolbar-row">
+            {iconBtn(
+              "¥ 货币",
+              activeStyle.numFmt === "currency",
+              !canEdit,
+              () =>
+                onStylePatch({
+                  numFmt: activeStyle.numFmt === "currency" ? "general" : "currency",
+                }),
+              <span className="text-[12px] font-medium leading-none">¥</span>,
+              "fmt-currency",
+            )}
+            {iconBtn(
+              "% 百分比",
+              activeStyle.numFmt === "percent",
+              !canEdit,
+              () =>
+                onStylePatch({ numFmt: activeStyle.numFmt === "percent" ? "general" : "percent" }),
+              <span className="text-[12px] font-medium leading-none">%</span>,
+              "fmt-percent",
+            )}
+            {iconBtn(
+              "0.00 小数",
+              activeStyle.numFmt === "decimal2",
+              !canEdit,
+              () =>
+                onStylePatch({
+                  numFmt: activeStyle.numFmt === "decimal2" ? "general" : "decimal2",
+                }),
+              <span className="text-xs font-medium leading-none">.00</span>,
+              "fmt-decimal2",
+            )}
+            {iconBtn(
+              "0.0 小数",
+              activeStyle.numFmt === "decimal1",
+              !canEdit,
+              () =>
+                onStylePatch({
+                  numFmt: activeStyle.numFmt === "decimal1" ? "general" : "decimal1",
+                }),
+              <span className="text-xs font-medium leading-none">.0</span>,
+              "fmt-decimal1",
+            )}
+          </div>
         </div>
-      </div>
 
-      <span aria-hidden="true" className="mx-2 h-7 w-px shrink-0 self-center bg-ui-border/70" />
-
-      <div className="relative shrink-0">
-        {labeledBtn(
-          "冻结",
-          frozenRows > 0 || frozenCols > 0 || openMenu?.id === "freeze",
-          !canEdit,
-          (e) => toggleMenu("freeze", e),
-          <PanelTop size={18} />,
-          "freeze",
-        )}
-      </div>
-
-      {labeledBtn("筛选", filterEnabled, !canEdit, onToggleFilter, <Filter size={18} />, "filter")}
-      {labeledBtn(
-        "升序",
-        false,
-        !canEdit,
-        () => onSortCol(true),
-        <ArrowUpAZ size={18} />,
-        "sort-asc",
-      )}
-      {labeledBtn(
-        "降序",
-        false,
-        !canEdit,
-        () => onSortCol(false),
-        <ArrowDownAZ size={18} />,
-        "sort-desc",
-      )}
-      {labeledBtn("查找替换", false, false, onOpenFind, <Search size={18} />, "find-replace")}
-
-      <span aria-hidden="true" className="mx-2 h-7 w-px shrink-0 self-center bg-ui-border/70" />
-
-      {labeledBtn(
-        "图表",
-        activePanel === "charts",
-        false,
-        () => onTogglePanel("charts"),
-        <BarChart3 size={18} />,
-        "charts",
-      )}
-      {labeledBtn(
-        "透视表",
-        activePanel === "pivot",
-        false,
-        () => onTogglePanel("pivot"),
-        <TableProperties size={18} />,
-        "pivot",
-      )}
-      {onOpenSparkline && (
-        <button
-          type="button"
-
-          aria-label={"迷你图"}
-          aria-expanded={!!sparklineOpen}
-          disabled={!canEdit}
-          data-sheet-sparkline-btn
-          data-sheet-tool="sparkline"
-          onClick={(e) => {
-            closeMenu(true);
-            const r = e.currentTarget.getBoundingClientRect();
-            onOpenSparkline({ left: r.left, top: r.top, bottom: r.bottom, right: r.right });
-          }}
-          className={cn(
-            `flex h-[50px] min-w-11 shrink-0 flex-col items-center justify-center gap-1 rounded-md px-2 text-xs text-ui-muted enabled:hover:bg-ui-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-ring disabled:cursor-not-allowed disabled:opacity-40 ${sparklineOpen ? "bg-ui-accent-soft text-ui-accent-strong" : ""}`,
+        <div role="group" aria-label="查看和排序" className="folio-sheet-toolbar-group">
+          {labeledBtn(
+            "冻结",
+            frozenRows > 0 || frozenCols > 0 || openMenu?.id === "freeze",
+            !canEdit,
+            (e) => toggleMenu("freeze", e),
+            <PanelTop size={18} />,
+            "freeze",
           )}
-        >
-          <Activity size={18} />
-          <span>{"迷你图"}</span>
-        </button>
-      )}
-      {onOpenCellImage && (
-        <button
-          type="button"
 
-          aria-label={"插入单元格图片"}
-          aria-expanded={!!cellImageOpen}
-          disabled={!canEdit}
-          data-sheet-cell-image-btn
-          data-sheet-tool="cell-image"
-          onClick={(e) => {
-            closeMenu(true);
-            const r = e.currentTarget.getBoundingClientRect();
-            onOpenCellImage({ left: r.left, top: r.top, bottom: r.bottom, right: r.right });
-          }}
-          className={cn(
-            `flex h-[50px] min-w-11 shrink-0 flex-col items-center justify-center gap-1 rounded-md px-2 text-xs text-ui-muted enabled:hover:bg-ui-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-ring disabled:cursor-not-allowed disabled:opacity-40 ${cellImageOpen ? "bg-ui-accent-soft text-ui-accent-strong" : ""}`,
+          {labeledBtn(
+            "筛选",
+            filterEnabled,
+            !canEdit,
+            onToggleFilter,
+            <Filter size={18} />,
+            "filter",
           )}
-        >
-          <ImageIcon size={18} />
-          <span>{"单元格图片"}</span>
-        </button>
-      )}
-      {(onToggleGroupRows || onToggleGroupCols) && (
-        <div className="flex shrink-0 flex-col gap-0.5 px-0.5">
-          {onToggleGroupRows && (
+          {labeledBtn(
+            "升序",
+            false,
+            !canEdit,
+            () => onSortCol(true),
+            <SheetSortAscending size={18} />,
+            "sort-asc",
+          )}
+          {labeledBtn(
+            "降序",
+            false,
+            !canEdit,
+            () => onSortCol(false),
+            <SheetSortDescending size={18} />,
+            "sort-desc",
+          )}
+          {labeledBtn("查找替换", false, false, onOpenFind, <Search size={18} />, "find-replace")}
+        </div>
+
+        <div role="group" aria-label="图表与图片" className="folio-sheet-toolbar-group">
+          {labeledBtn(
+            "图表",
+            activePanel === "charts",
+            false,
+            () => onTogglePanel("charts"),
+            <BarChart3 size={18} />,
+            "charts",
+          )}
+          {labeledBtn(
+            "透视表",
+            activePanel === "pivot",
+            false,
+            () => onTogglePanel("pivot"),
+            <TableProperties size={18} />,
+            "pivot",
+          )}
+          {onOpenSparkline && (
             <button
               type="button"
 
+              aria-label={"迷你图"}
+              aria-expanded={!!sparklineOpen}
+              disabled={!canEdit}
+              data-sheet-sparkline-btn
+              data-sheet-tool="sparkline"
+              onClick={(e) => {
+                closeMenu(true);
+                const r = e.currentTarget.getBoundingClientRect();
+                onOpenSparkline({ left: r.left, top: r.top, bottom: r.bottom, right: r.right });
+              }}
+              className={cn(toolbarAction, sparklineOpen && selectedToolbarControl)}
+            >
+              <Activity size={18} />
+              <span>{"迷你图"}</span>
+            </button>
+          )}
+          {onOpenCellImage && (
+            <button
+              type="button"
+
+              aria-label={"插入单元格图片"}
+              aria-expanded={!!cellImageOpen}
+              disabled={!canEdit}
+              data-sheet-cell-image-btn
+              data-sheet-tool="cell-image"
+              onClick={(e) => {
+                closeMenu(true);
+                const r = e.currentTarget.getBoundingClientRect();
+                onOpenCellImage({ left: r.left, top: r.top, bottom: r.bottom, right: r.right });
+              }}
+              className={cn(toolbarAction, cellImageOpen && selectedToolbarControl)}
+            >
+              <ImageIcon size={18} />
+              <span>{"单元格图片"}</span>
+            </button>
+          )}
+        </div>
+
+        <div role="group" aria-label="分组与规则" className="folio-sheet-toolbar-group">
+          {onToggleGroupRows && (
+            <button
+              type="button"
               aria-label={hasRowGroupInSelection ? "取消行分组" : "行分组"}
               disabled={!canEdit}
               data-sheet-group-rows-btn
               data-sheet-tool="group-rows"
               onClick={onToggleGroupRows}
-              className={cn(
-                `flex h-5 items-center gap-1 rounded px-1.5 text-xs enabled:hover:bg-ui-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-ring disabled:cursor-not-allowed disabled:opacity-40 ${hasRowGroupInSelection ? "bg-ui-accent-soft text-ui-accent-strong" : "text-ui-muted"}`,
-              )}
+              className={cn(toolbarAction, hasRowGroupInSelection && selectedToolbarControl)}
             >
-              <FoldVertical size={12} />
+              <FoldVertical size={18} />
               <span>{hasRowGroupInSelection ? "取消行分组" : "行分组"}</span>
             </button>
           )}
           {onToggleGroupCols && (
             <button
               type="button"
-
               aria-label={hasColGroupInSelection ? "取消列分组" : "列分组"}
               disabled={!canEdit}
               data-sheet-group-cols-btn
               data-sheet-tool="group-cols"
               onClick={onToggleGroupCols}
-              className={cn(
-                `flex h-5 items-center gap-1 rounded px-1.5 text-xs enabled:hover:bg-ui-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-ring disabled:cursor-not-allowed disabled:opacity-40 ${hasColGroupInSelection ? "bg-ui-accent-soft text-ui-accent-strong" : "text-ui-muted"}`,
-              )}
+              className={cn(toolbarAction, hasColGroupInSelection && selectedToolbarControl)}
             >
-              <FoldHorizontal size={12} />
+              <FoldHorizontal size={18} />
               <span>{hasColGroupInSelection ? "取消列分组" : "列分组"}</span>
             </button>
           )}
-        </div>
-      )}
-      {labeledBtn(
-        "数据验证",
-        activePanel === "validation",
-        false,
-        () => onTogglePanel("validation"),
-        <ListChecks size={18} />,
-        "validation",
-      )}
-      {labeledBtn(
-        "条件格式",
-        activePanel === "condfmt",
-        false,
-        () => onTogglePanel("condfmt"),
-        <Sparkles size={18} />,
-        "cond-fmt",
-      )}
-      {labeledBtn(
-        "保护区域",
-        activePanel === "protect",
-        false,
-        () => onTogglePanel("protect"),
-        <Lock size={18} />,
-        "protect",
-      )}
-      {labeledBtn(
-        "名称管理器",
-        activePanel === "names",
-        false,
-        () => onTogglePanel("names"),
-        <Tag size={18} />,
-        "names",
-      )}
-      {labeledBtn(
-        "评论",
-        activePanel === "comments",
-        false,
-        () => onTogglePanel("comments"),
-        <span className="relative inline-flex">
-          <MessageSquare size={18} />
-          {unresolvedCommentCount > 0 && (
-            <span
-              data-sheet-comment-count
-              className="absolute -right-2.5 -top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-ui-accent px-1 text-xs font-semibold leading-none text-white"
-            >
-              {unresolvedCommentCount > 99 ? "99+" : unresolvedCommentCount}
-            </span>
+          {labeledBtn(
+            "数据验证",
+            activePanel === "validation",
+            false,
+            () => onTogglePanel("validation"),
+            <ListChecks size={18} />,
+            "validation",
           )}
-        </span>,
-        "comments",
-      )}
-      {onCollapseToolbar && (
-        <Tooltip title={"收起工具栏"}>
-          <button
-            type="button"
+          {labeledBtn(
+            "条件格式",
+            activePanel === "condfmt",
+            false,
+            () => onTogglePanel("condfmt"),
+            <Sparkles size={18} />,
+            "cond-fmt",
+          )}
+        </div>
 
-            aria-label={"收起工具栏"}
-            onClick={onCollapseToolbar}
-            className={`${compactUtilityIcon} sticky right-0 z-10 ml-auto hidden md:grid`}
-            aria-expanded={true}
-          >
-            <ChevronUp size={14} />
-          </button>
-        </Tooltip>
-      )}
+        <div role="group" aria-label="工作簿管理" className="folio-sheet-toolbar-group">
+          {labeledBtn(
+            "保护区域",
+            activePanel === "protect",
+            false,
+            () => onTogglePanel("protect"),
+            <Lock size={18} />,
+            "protect",
+          )}
+          {labeledBtn(
+            "名称管理器",
+            activePanel === "names",
+            false,
+            () => onTogglePanel("names"),
+            <Tag size={18} />,
+            "names",
+          )}
+          {labeledBtn(
+            "评论",
+            activePanel === "comments",
+            false,
+            () => onTogglePanel("comments"),
+            <span className="relative inline-flex">
+              <MessageSquare size={18} />
+              {unresolvedCommentCount > 0 && (
+                <span
+                  data-sheet-comment-count
+                  className="absolute -right-2.5 top-0 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-ui-accent px-1 text-xs font-semibold leading-none text-white"
+                >
+                  {unresolvedCommentCount > 99 ? "99+" : unresolvedCommentCount}
+                </span>
+              )}
+            </span>,
+            "comments",
+          )}
+        </div>
+      </div>
       {renderPortaledMenu()}
     </div>
   );

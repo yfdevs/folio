@@ -3,7 +3,7 @@ import { resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-// These SVGs draw data or previews; interactive glyphs use the Solar renderer.
+// These SVGs draw data or previews; interactive glyphs use the shared renderer.
 const graphics = new Set([
   "packages/ui/src/components/icons.tsx",
   "packages/ui/src/components/document-watermark.tsx",
@@ -47,13 +47,21 @@ scan(resolve(root, "apps/web/src"));
 scan(resolve(root, "packages/ui/src"));
 const library = readFileSync(resolve(root, "packages/ui/src/components/icons.tsx"), "utf8");
 const glyphs = [...library.matchAll(/from "@iconify-icons\/solar\/([^"/]+)"/g)];
-const components = [...library.matchAll(/export const \w+ = \/\* @__PURE__ \*\/ createIcon/g)];
-if (!glyphs.length || !library.includes('data-icon-family="solar"'))
+const components = [
+  ...library.matchAll(
+    /export const \w+ = \/\* @__PURE__ \*\/ (?:createIcon|createSheetFormatIcon)\(/g,
+  ),
+];
+if (
+  !glyphs.length ||
+  !library.includes('= "solar"') ||
+  !library.includes("data-icon-family={family}")
+)
   errors.push("Shared Solar renderer is missing");
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exitCode = 1;
 } else
   console.log(
-    `Icon audit passed: ${files} source files, ${components.length} shared components, ${glyphs.length} Solar Linear glyphs; only reviewed data graphics use inline SVG.`,
+    `Icon audit passed: ${files} source files, ${components.length} shared components, ${glyphs.length} Solar Linear imports; only reviewed data graphics use inline SVG.`,
   );

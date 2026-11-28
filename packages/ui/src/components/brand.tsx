@@ -50,6 +50,7 @@ export function Avatar({
   ring?: boolean;
   title?: string;
 }) {
+  const initials = initial(name);
   return (
     <span
       title={title ?? name}
@@ -57,9 +58,14 @@ export function Avatar({
         "grid shrink-0 place-items-center rounded-full font-semibold text-white",
         ring && "ring-2 ring-white",
       )}
-      style={{ width: size, height: size, background: color, fontSize: Math.round(size * 0.46) }}
+      style={{
+        width: size,
+        height: size,
+        background: color,
+        fontSize: Math.round(size * (initials.length > 1 ? 0.36 : 0.46)),
+      }}
     >
-      {initial(name)}
+      {initials}
     </span>
   );
 }

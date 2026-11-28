@@ -1,12 +1,12 @@
 export const controlFocus =
   "outline-none transition-colors duration-150 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40";
-export const toolbarIcon = `grid size-7 shrink-0 place-items-center rounded-md text-ui-muted enabled:hover:bg-ui-hover enabled:hover:text-ui-accent enabled:active:bg-ui-pressed ${controlFocus}`;
-export const utilityIcon =
-  "grid size-7 shrink-0 place-items-center rounded-md border border-ui-border bg-ui-panel text-ui-muted outline-none transition-colors duration-100 ease-out enabled:hover:border-ui-accent enabled:hover:bg-ui-hover enabled:hover:text-ui-accent enabled:active:bg-ui-pressed focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none";
-export const compactUtilityIcon = utilityIcon
-  .replace("size-7", "size-[22px]")
-  .replace("rounded-md", "rounded-[4px]");
-export const toolbarAction = `flex h-[50px] min-w-11 shrink-0 flex-col items-center justify-center gap-1 rounded-md px-2 text-xs leading-4 text-ui-muted enabled:hover:bg-ui-hover enabled:hover:text-ui-accent enabled:active:bg-ui-pressed ${controlFocus}`;
+const toolbarButton = `folio-sheet-toolbar-control shrink-0 rounded-md text-ui-muted enabled:hover:text-ui-accent-strong ${controlFocus}`;
+export const toolbarIcon = `grid h-[var(--toolbar-row-height)] w-[26px] place-items-center ${toolbarButton}`;
+export const toolbarRowButton = `flex h-[var(--toolbar-row-height)] items-center text-xs ${toolbarButton}`;
+export const toolbarUtilityIcon = `grid size-7 place-items-center border border-ui-border bg-ui-panel ${toolbarButton}`;
+export const compactToolbarUtilityIcon = toolbarUtilityIcon.replace("size-7", "size-[22px]");
+export const selectedToolbarControl = "folio-sheet-toolbar-selected text-ui-accent-strong";
+export const toolbarAction = `folio-sheet-toolbar-action w-[60px] px-0.5 text-[11px] leading-4 ${toolbarButton}`;
 export const menuPanel =
   "folio-menu fixed z-[120] max-h-[min(360px,80dvh)] overflow-y-auto overscroll-contain bg-white";
 export const menuItem =

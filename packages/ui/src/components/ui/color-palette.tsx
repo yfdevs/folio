@@ -127,46 +127,41 @@ export function ColorPalette({
     </button>
   );
   return (
-    <div className="p-1">
-      <button
-        type="button"
-        role="menuitem"
-        className={`${menuItem} mb-1 gap-2`}
-        onClick={() => choose("")}
-      >
+    <>
+      <button type="button" role="menuitem" className={menuItem} onClick={() => choose("")}>
         <Eraser size={14} />
         <span>{mode === "fill" ? "无填充" : "自动字体颜色"}</span>
         {!value && <Check size={13} className="ml-auto text-ui-accent" />}
       </button>
-      <div className="mb-1.5 flex items-center justify-between px-1 text-xs text-ui-muted">
+      <div className="mt-1 mb-1.5 flex items-center justify-between px-2 text-xs text-ui-muted">
         <span>常用颜色</span>
         <span className="text-[10px] uppercase">{value || "自动"}</span>
       </div>
       <div
         role="radiogroup"
         aria-label={mode === "fill" ? "填充颜色" : "字体颜色"}
-        className="grid grid-cols-8 gap-1.5 px-1"
+        className="grid grid-cols-8 justify-items-center gap-1.5 px-2"
       >
         {NEUTRALS.map((hex) => swatch(hex))}
         {COLORS.map((hex) => swatch(hex))}
       </div>
       {recent.length > 0 && (
         <>
-          <div className="mb-1.5 mt-2 px-1 text-xs text-ui-muted">最近使用</div>
+          <div className="mb-1.5 mt-2 px-2 text-xs text-ui-muted">最近使用</div>
           <div
             role="radiogroup"
             aria-label="最近使用的颜色"
-            className="grid grid-cols-8 gap-1.5 px-1"
+            className="grid grid-cols-8 justify-items-center gap-1.5 px-2"
           >
             {recent.map((hex) => swatch(hex, "recent-" + hex))}
           </div>
         </>
       )}
       <div className="mt-2 border-t border-ui-border pt-2">
-        <label className="mb-1 block px-1 text-xs text-ui-muted" htmlFor={`custom-${mode}-color`}>
+        <label className="mb-1 block px-2 text-xs text-ui-muted" htmlFor={`custom-${mode}-color`}>
           自定义颜色
         </label>
-        <div className="flex items-center gap-1.5 px-1">
+        <div className="flex items-center gap-1.5 px-2">
           <span
             aria-hidden
             className="size-5 shrink-0 rounded border border-black/10"
@@ -200,6 +195,6 @@ export function ColorPalette({
           </button>
         </div>
       </div>
-    </div>
+    </>
   );
 }

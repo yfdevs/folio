@@ -18,7 +18,14 @@ export function colorFor(seed: number): string {
 }
 
 export function initial(name: string): string {
-  return [...name.trim()][0]?.toUpperCase() ?? "?";
+  const trimmed = name.trim();
+  const guest = /^访客\s*(\d+)$/.exec(trimmed);
+  if (guest) return guest[1].slice(-2);
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (/^[a-z]/i.test(trimmed)) {
+    return (words.length > 1 ? words[0][0] + words.at(-1)![0] : trimmed.slice(0, 2)).toUpperCase();
+  }
+  return [...trimmed].slice(-2).join("") || "?";
 }
 
 /** UTF-16 offset → code point index (the collab model counts code points). */

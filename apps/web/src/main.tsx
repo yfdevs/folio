@@ -2,9 +2,11 @@ import { createRoot } from "react-dom/client";
 import { workspaceNodeId } from "@folio/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SheetPage } from "@folio/ui";
-import { AskHost } from "@folio/ui/dialogs";
+import { AskHost, askText } from "@folio/ui/dialogs";
+import { useEffect, useState } from "react";
 import { installOfflineAutoSync } from "@folio/ui/offline";
 import type { Me } from "@folio/ui/types";
+import { normalizeGuestName } from "./guest-identity";
 import "./styles.css";
 
 const params = new URLSearchParams(location.search);
@@ -18,7 +20,8 @@ const userId =
   Number(sessionStorage.getItem("tongge-native-user")) ||
   (crypto.getRandomValues(new Uint32Array(1))[0] % 2000000000) + 1;
 sessionStorage.setItem("tongge-native-user", String(userId));
-const name = localStorage.getItem("tongge-name") || `访客${String(userId).slice(-3)}`;
+const savedName = localStorage.getItem("tongge-name")?.trim();
+let name = savedName || `访客${String(userId).slice(-3)}`;
 const me: Me = {
   user: {
     id: userId,
@@ -62,9 +65,48 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 installOfflineAutoSync();
+async function requestName(initial = name) {
+  const entered = await askText(
+    "设置你的显示名称",
+    "输入名称，方便协作者认出你（最多 20 字）",
+    initial,
+  );
+  const next = normalizeGuestName(entered || "");
+  if (next) {
+    name = next;
+    localStorage.setItem("tongge-name", next);
+  }
+  return name;
+}
+
+function Workspace() {
+  const [displayName, setDisplayName] = useState(name);
+  const [ready, setReady] = useState(Boolean(savedName));
+  useEffect(() => {
+    if (!savedName) {
+      void requestName("").then((next) => {
+        setDisplayName(next);
+        setReady(true);
+      });
+    }
+  }, []);
+  return (
+    <>
+      {ready && (
+        <SheetPage
+          sheetId={nodeId}
+          me={{ ...me, user: { ...me.user, name: displayName } }}
+          onEditName={() => {
+            void requestName().then(setDisplayName);
+          }}
+        />
+      )}
+      <AskHost />
+    </>
+  );
+}
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={client}>
-    <SheetPage sheetId={nodeId} me={me} />
-    <AskHost />
+    <Workspace />
   </QueryClientProvider>,
 );

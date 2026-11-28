@@ -1,4 +1,4 @@
-import { Sigma } from "../../components/icons";
+import { SheetFormulaFunction } from "../../components/icons";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { MenuPortal } from "../../components/ui/menu-motion";
 import { menuItem, menuPanel } from "../../components/ui/control-styles";
@@ -85,7 +85,7 @@ export function SheetFunctionMenu({
         }}
         className={`grid size-7 shrink-0 place-items-center text-xs outline-none transition-colors duration-150 hover:text-ui-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring disabled:opacity-40 ${position ? "text-ui-accent-strong" : "text-ui-muted"}`}
       >
-        <Sigma size={18} />
+        <SheetFormulaFunction size={18} />
       </button>
       <MenuPortal>
         {position && (
@@ -94,6 +94,7 @@ export function SheetFunctionMenu({
             id={id}
             role="menu"
             aria-label="常用函数"
+            data-sheet-function-menu
             style={position}
             className={`${menuPanel} flex flex-col`}
           >
@@ -102,13 +103,13 @@ export function SheetFunctionMenu({
                 key={fn.name}
                 type="button"
                 role="menuitem"
-                className={`${menuItem} shrink-0 active:bg-ui-pressed`}
+                className={`${menuItem} shrink-0 text-left active:bg-ui-pressed`}
                 onClick={() => {
                   close();
                   onSelect(fn.snippet);
                 }}
               >
-                <span className="w-20 shrink-0 font-medium">{fn.name}</span>
+                <span className="w-20 shrink-0 font-normal">{fn.name}</span>
                 <span className="min-w-0 truncate text-ui-muted">{fn.summary}</span>
               </button>
             ))}

@@ -35,6 +35,7 @@ function snapHairline(v: number): number {
 }
 
 export interface SheetGpuGridLayerProps {
+  dark?: boolean;
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
   activeSheet: SheetWorksheet;
   visibleRows: readonly number[];
@@ -105,6 +106,13 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
     if (!surface || !canvas || !scrollEl) return;
 
     const p = propsRef.current;
+    const canvasBg = p.dark ? cssColorToRGBA("#18191b") : WHITE;
+    const headerBg = p.dark ? cssColorToRGBA("#212225") : COL_HEADER_BG;
+    const activeBg = p.dark ? cssColorToRGBA("#172f4a") : HEADER_ACTIVE_BG;
+    const gridLine = p.dark ? cssColorToRGBA("#34363a") : GRID_LINE;
+    const headerBorder = p.dark ? cssColorToRGBA("#34363a") : HEADER_BORDER;
+    const selectionFill = p.dark ? cssColorToRGBA("#172f4a") : SEL_FILL;
+    const protectedBg = p.dark ? cssColorToRGBA("#212225") : PROTECTED_BG;
     const viewW = Math.max(1, Math.floor(scrollEl.clientWidth));
     const viewH = Math.max(1, Math.floor(scrollEl.clientHeight));
     const dpr =
@@ -119,7 +127,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
       surface.resize(viewW, viewH, dpr);
       viewportSizeRef.current = { w: viewW, h: viewH, dpr };
     }
-    surface.setClearColor(WHITE);
+    surface.setClearColor(canvasBg);
 
     if (!batchesRef.current) {
       batchesRef.current = {
@@ -241,11 +249,11 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
       if (refHighlight) {
         fill = cssColorToRGBA(refHighlight.color, 0.08);
       } else if (isSel && !isFocus) {
-        fill = SEL_FILL;
+        fill = selectionFill;
       } else if (effectiveBg) {
         fill = cssColorToRGBA(effectiveBg);
       } else if (protState.blocked) {
-        fill = PROTECTED_BG;
+        fill = protectedBg;
       }
 
       if (fill && fill[3] > 0) {
@@ -336,7 +344,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
       for (const { bounds: rb, color } of activePeers) {
         if (rowIdx < rb.top || rowIdx > rb.bottom || colIdx < rb.left || colIdx > rb.right)
           continue;
-        const line = { thickness: 2, color, dashLen: 5, gapLen: 3 };
+        const line = { thickness: 1.5, color, dashLen: 4, gapLen: 3 };
         if (rowIdx === rb.top) target.pushLine({ ...line, x1: x, y1: y + 1, x2: x + w, y2: y + 1 });
         if (rowIdx === rb.bottom)
           target.pushLine({ ...line, x1: x, y1: y + h - 1, x2: x + w, y2: y + h - 1 });
@@ -391,7 +399,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
         x2: gx,
         y2: bodyMaxY,
         thickness: 1,
-        color: GRID_LINE,
+        color: gridLine,
       });
     }
     for (let vi = vrStart; vi < vrEnd; vi++) {
@@ -402,7 +410,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
         x2: bodyMaxX,
         y2: gy,
         thickness: 1,
-        color: GRID_LINE,
+        color: gridLine,
       });
     }
     for (let vi = vrStart; vi < vrEnd; vi++) {
@@ -421,7 +429,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
         y: frozenBottom,
         w: frozenRight - rhW,
         h: Math.max(0, viewH - frozenBottom),
-        fill: WHITE,
+        fill: canvasBg,
       });
       for (let c = 0; c < frozenCols; c++) {
         const gx = snapHairline(colX[c] + colW[c]);
@@ -431,7 +439,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
           x2: gx,
           y2: bodyMaxY,
           thickness: 1,
-          color: GRID_LINE,
+          color: gridLine,
         });
       }
       for (let vi = vrStart; vi < vrEnd; vi++) {
@@ -445,7 +453,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
           x2: frozenRight,
           y2: gy,
           thickness: 1,
-          color: GRID_LINE,
+          color: gridLine,
         });
         for (let c = 0; c < frozenCols; c++) {
           drawCellGeometry(frozenCol, rowIdx, c, colX[c], y, colW[c], h);
@@ -460,7 +468,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
         y: chH,
         w: Math.max(0, viewW - frozenRight),
         h: frozenBottom - chH,
-        fill: WHITE,
+        fill: canvasBg,
       });
       for (let c = cStart; c < cEnd; c++) {
         const gx = snapHairline(colX[c] + colW[c] - scrollLeft);
@@ -470,7 +478,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
           x2: gx,
           y2: frozenBottom,
           thickness: 1,
-          color: GRID_LINE,
+          color: gridLine,
         });
       }
       for (let vi = 0; vi < frozenRows; vi++) {
@@ -484,7 +492,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
           x2: bodyMaxX,
           y2: gy,
           thickness: 1,
-          color: GRID_LINE,
+          color: gridLine,
         });
         for (let c = cStart; c < cEnd; c++) {
           drawCellGeometry(frozenRow, rowIdx, c, colX[c] - scrollLeft, y, colW[c], h);
@@ -494,7 +502,13 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
 
     // 4. Chrome: Column headers, Row headers, Corner, Frozen corner cells & Divider lines
     if (frozenCols > 0 && frozenRows > 0) {
-      chrome.pushRect({ x: rhW, y: chH, w: frozenRight - rhW, h: frozenBottom - chH, fill: WHITE });
+      chrome.pushRect({
+        x: rhW,
+        y: chH,
+        w: frozenRight - rhW,
+        h: frozenBottom - chH,
+        fill: canvasBg,
+      });
       for (let vi = 0; vi < frozenRows; vi++) {
         const rowIdx = p.visibleRows[vi];
         const y = visRowY[vi];
@@ -505,7 +519,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
           x2: frozenRight,
           y2: y + h,
           thickness: 1,
-          color: GRID_LINE,
+          color: gridLine,
         });
         for (let c = 0; c < frozenCols; c++) {
           chrome.pushLine({
@@ -514,7 +528,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
             x2: colX[c] + colW[c],
             y2: frozenBottom,
             thickness: 1,
-            color: GRID_LINE,
+            color: gridLine,
           });
           drawCellGeometry(chrome, rowIdx, c, colX[c], y, colW[c], h);
         }
@@ -522,10 +536,10 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
     }
 
     // Column Header strip
-    chrome.pushRect({ x: 0, y: 0, w: viewW, h: chH, fill: COL_HEADER_BG });
+    chrome.pushRect({ x: 0, y: 0, w: viewW, h: chH, fill: headerBg });
     for (let c = 0; c < frozenCols; c++) {
       if (p.selection.focus.col === c) {
-        chrome.pushRect({ x: colX[c], y: 0, w: colW[c], h: chH, fill: HEADER_ACTIVE_BG });
+        chrome.pushRect({ x: colX[c], y: 0, w: colW[c], h: chH, fill: activeBg });
       }
       chrome.pushLine({
         x1: colX[c] + colW[c],
@@ -533,7 +547,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
         x2: colX[c] + colW[c],
         y2: chH,
         thickness: 1,
-        color: HEADER_BORDER,
+        color: headerBorder,
       });
     }
     for (let c = cStart; c < cEnd; c++) {
@@ -547,7 +561,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
             y: 0,
             w: clippedRight - clippedLeft,
             h: chH,
-            fill: HEADER_ACTIVE_BG,
+            fill: activeBg,
           });
         }
         chrome.pushLine({
@@ -556,7 +570,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
           x2: sx + colW[c],
           y2: chH,
           thickness: 1,
-          color: HEADER_BORDER,
+          color: headerBorder,
         });
       }
     }
@@ -566,15 +580,15 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
       x2: viewW,
       y2: chH - 0.5,
       thickness: 1,
-      color: HEADER_BORDER,
+      color: headerBorder,
     });
 
     // Row Header strip
-    chrome.pushRect({ x: 0, y: chH, w: rhW, h: Math.max(0, viewH - chH), fill: COL_HEADER_BG });
+    chrome.pushRect({ x: 0, y: chH, w: rhW, h: Math.max(0, viewH - chH), fill: headerBg });
     for (let vi = 0; vi < frozenRows; vi++) {
       const rowIdx = p.visibleRows[vi];
       if (p.selection.focus.row === rowIdx) {
-        chrome.pushRect({ x: 0, y: visRowY[vi], w: rhW, h: visRowH[vi], fill: HEADER_ACTIVE_BG });
+        chrome.pushRect({ x: 0, y: visRowY[vi], w: rhW, h: visRowH[vi], fill: activeBg });
       }
       chrome.pushLine({
         x1: 0,
@@ -582,7 +596,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
         x2: rhW,
         y2: visRowY[vi] + visRowH[vi],
         thickness: 1,
-        color: HEADER_BORDER,
+        color: headerBorder,
       });
     }
     for (let vi = vrStart; vi < vrEnd; vi++) {
@@ -597,7 +611,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
             y: clippedTop,
             w: rhW,
             h: clippedBot - clippedTop,
-            fill: HEADER_ACTIVE_BG,
+            fill: activeBg,
           });
         }
         chrome.pushLine({
@@ -606,7 +620,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
           x2: rhW,
           y2: sy + visRowH[vi],
           thickness: 1,
-          color: HEADER_BORDER,
+          color: headerBorder,
         });
       }
     }
@@ -616,18 +630,18 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
       x2: rhW - 0.5,
       y2: viewH,
       thickness: 1,
-      color: HEADER_BORDER,
+      color: headerBorder,
     });
 
     // Top-left select-all corner
-    chrome.pushRect({ x: 0, y: 0, w: rhW, h: chH, fill: COL_HEADER_BG });
+    chrome.pushRect({ x: 0, y: 0, w: rhW, h: chH, fill: headerBg });
     chrome.pushLine({
       x1: rhW - 0.5,
       y1: 0,
       x2: rhW - 0.5,
       y2: chH,
       thickness: 1,
-      color: HEADER_BORDER,
+      color: headerBorder,
     });
     chrome.pushLine({
       x1: 0,
@@ -635,7 +649,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
       x2: rhW,
       y2: chH - 0.5,
       thickness: 1,
-      color: HEADER_BORDER,
+      color: headerBorder,
     });
 
     // Soft Feishu frozen pane dividers
@@ -758,6 +772,7 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
     drawNow();
   }, [
     drawNow,
+    props.dark,
     props.activeSheet,
     props.visibleRows,
     props.colWidths,

@@ -19,25 +19,92 @@
 @theme inline {
   --color-ui-panel: var(--slate-1);
   --color-ui-canvas: var(--slate-2);
-  --color-ui-hover: #f0f7ff;
-  --color-ui-pressed: #bae0ff;
+  --color-ui-hover: var(--folio-hover);
+  --color-ui-pressed: var(--folio-pressed);
   --color-ui-border: var(--slate-6);
   --color-ui-border-strong: var(--slate-8);
   --color-ui-text: var(--slate-12);
   --color-ui-muted: var(--slate-11);
   --color-ui-accent: #1677ff;
-  --color-ui-accent-strong: #0958d9;
-  --color-ui-accent-soft: #e6f4ff;
+  --color-ui-accent-strong: var(--folio-accent-strong);
+  --color-ui-accent-soft: var(--folio-accent-soft);
   --color-ui-ring: #1677ff;
   --color-ui-danger: var(--red-11);
   --color-ui-danger-soft: var(--red-3);
 }
 
 :root {
+  --folio-hover: #f0f7ff;
+  --folio-pressed: #bae0ff;
+  --folio-accent-soft: #e6f4ff;
+  --folio-accent-strong: #0958d9;
   --jg-primary: #1677ff;
   --jg-primary-hover: #4096ff;
   --jg-primary-subtle: #e6f4ff;
   --jg-hover: #f0f7ff;
+}
+
+.dark {
+  color-scheme: dark;
+  --folio-hover: #1d2e43;
+  --folio-pressed: #203e60;
+  --folio-accent-soft: #172f4a;
+  --folio-accent-strong: #8cc8ff;
+}
+.dark [data-sheet-page] {
+  background: var(--slate-1);
+  color: var(--slate-12);
+}
+.dark
+  [data-sheet-page]
+  :is(header, [data-sheet-formula-bar], [data-sheet-panel-overlay], aside, [data-sheet-chart]) {
+  background: var(--slate-1);
+  color: var(--slate-12);
+  border-color: var(--slate-6);
+}
+.dark
+  [data-sheet-page]
+  :is([data-sheet-header], [data-sheet-panel-overlay], [data-sheet-chart])
+  :is(.bg-white, .bg-\[\#fafbfc\]) {
+  background: var(--slate-2);
+}
+.dark
+  [data-sheet-page]
+  :is([data-sheet-header], [data-sheet-panel-overlay], [data-sheet-chart], [data-sheet-formula-bar])
+  :is(.text-\[\#1f2329\], .text-\[\#4b5058\], .text-\[\#646a73\]) {
+  color: var(--slate-12);
+}
+.dark .folio-menu {
+  background: var(--slate-2);
+  color: var(--slate-12);
+}
+.dark .folio-menu :is([role^="menuitem"], [role="option"]) {
+  color: var(--slate-12);
+}
+.dark .folio-menu :is([role^="menuitem"], [role="option"]):is(:hover, :focus-visible) {
+  background: var(--slate-4);
+  color: var(--slate-12);
+}
+.dark .folio-menu :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft) {
+  background: #172f4a;
+  color: #8cc8ff;
+}
+.dark
+  .folio-menu
+  :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft):is(
+    :hover,
+    :focus-visible,
+    :active
+  ) {
+  background: var(--folio-pressed);
+  color: var(--folio-accent-strong);
+}
+.dark .folio-menu :is([role^="menuitem"], [role="option"]):disabled {
+  color: var(--slate-8);
+  background: transparent;
+}
+.dark .folio-sheet-toolbar-control:disabled {
+  color: var(--slate-10);
 }
 
 @layer base {
@@ -92,8 +159,8 @@
 }
 .folio-menu :is([role^="menuitem"], [role="option"]) {
   min-height: 24px;
-  margin: 2px 0;
-  padding: 3px 10px;
+  margin: 0;
+  padding: 3px 8px;
   border-radius: 4px;
   font-size: 12px;
   line-height: 18px;
@@ -102,6 +169,9 @@
   transition:
     background-color 0.2s,
     color 0.2s;
+}
+.folio-menu :is([role^="menuitem"], [role="option"]) + :is([role^="menuitem"], [role="option"]) {
+  margin-block-start: 2px;
 }
 .folio-menu :is([role^="menuitem"], [role="option"]):is(:hover, :focus-visible) {
   background: rgb(0 0 0 / 4%);
@@ -140,7 +210,6 @@
 }
 .folio-menu.folio-sheet-menu [role^="menuitem"] {
   min-height: 28px;
-  padding-inline: 8px;
   color: var(--slate-12);
 }
 .folio-menu.folio-sheet-menu [role^="menuitem"]:is(:hover, :focus-visible) {
@@ -178,43 +247,562 @@
   }
 }
 
-/* Reserve only four pixels for horizontal scrolling; two toolbar rows still fit. */
 .folio-format-tools svg[data-icon-family="solar"] {
   stroke-width: 1.25;
 }
 .folio-format-tools svg[data-icon-family="solar"] :is(path, rect, line, polyline, circle, ellipse) {
   vector-effect: non-scaling-stroke;
 }
-[data-sheet-format-row] button[data-sheet-tool] {
-  position: relative;
-  width: 24px;
-  height: 24px;
+[data-sheet-toolbar] {
+  --toolbar-padding: 4px;
+  --toolbar-row-height: 22px;
+  --toolbar-button-gap: 2px;
+  --toolbar-group-edge: 2px;
+  --toolbar-group-border: 1px;
+  --toolbar-action-height: calc(2 * var(--toolbar-row-height) + var(--toolbar-button-gap));
+  --toolbar-group-height: calc(
+    var(--toolbar-action-height) + 2 * (var(--toolbar-group-edge) + var(--toolbar-group-border))
+  );
+  padding-block: var(--toolbar-padding);
+  padding-inline: var(--toolbar-padding) 8px;
 }
-[data-sheet-format-row] button[data-sheet-tool] > svg {
+[data-sheet-function-menu] [role="menuitem"],
+[data-sheet-function-menu] [role="menuitem"] > span {
+  text-align: left;
+  font-weight: 400;
+}
+[data-sheet-function-menu] [role="menuitem"] {
+  justify-content: flex-start;
+}
+[data-sheet-formula-resize] {
   position: absolute;
-  top: 4px;
-  left: 50%;
-  transform: translateX(-50%);
+  z-index: 5;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  height: 6px;
+  touch-action: none;
+  cursor: row-resize;
+  outline: none;
+}
+[data-sheet-formula-resize]::after {
+  position: absolute;
+  inset: 2px 0 auto;
+  height: 1px;
+  background: #1677ff;
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+}
+[data-sheet-formula-resize]:is(:hover, :active, :focus-visible)::after {
+  opacity: 1;
+}
+.folio-sheet-toolbar-strip {
+  --toolbar-divider-width: 1px;
+  --toolbar-divider-margin: 1px;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  /* Keep the scroll area aligned with the toolbar bottom padding. */
+  height: calc(var(--toolbar-group-height) + var(--toolbar-padding));
+  margin-block-end: calc(-1 * var(--toolbar-padding));
+  align-items: flex-start;
+  column-gap: calc(2 * var(--toolbar-divider-margin) + var(--toolbar-divider-width));
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.folio-sheet-toolbar-group {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-auto-flow: column;
+  grid-template-rows: var(--toolbar-action-height);
+  gap: var(--toolbar-button-gap);
+  padding: var(--toolbar-group-edge);
+  border: var(--toolbar-group-border) solid color-mix(in srgb, var(--slate-6) 60%, transparent);
+  border-radius: 8px;
+  background: var(--slate-1);
+}
+.folio-sheet-toolbar-group--stacked {
+  grid-auto-flow: row;
+  grid-template-rows: repeat(2, var(--toolbar-row-height));
+}
+.folio-sheet-toolbar-action {
+  display: grid;
+  height: var(--toolbar-action-height);
+  grid-template-rows: 18px 16px;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+}
+.folio-sheet-toolbar-action > svg {
+  display: block;
+}
+.folio-sheet-toolbar-group--compact {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, 72px);
+  grid-template-rows: repeat(2, var(--toolbar-row-height));
+}
+.folio-sheet-toolbar-group--compact > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: var(--toolbar-row-height);
+  flex-direction: row;
+  gap: 4px;
+  padding-inline: 4px;
+}
+.folio-sheet-toolbar-group--compact > button > svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.folio-sheet-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--toolbar-button-gap);
+}
+.folio-sheet-toolbar-control {
+  position: relative;
+  background-clip: padding-box;
+}
+.folio-sheet-toolbar-group .folio-sheet-toolbar-control {
+  border-radius: 5px;
+}
+.folio-sheet-toolbar-control:is(:enabled:hover, .folio-sheet-toolbar-selected) {
+  @apply bg-ui-accent-soft;
+}
+.folio-sheet-toolbar-control:enabled:active {
+  @apply bg-ui-pressed;
+}
+.folio-sheet-toolbar-control:focus-visible {
+  outline-offset: -2px;
+}
+.folio-sheet-toolbar-group + .folio-sheet-toolbar-group::before {
+  position: absolute;
+  inset-inline-start: calc(
+    -1 *
+      (var(--toolbar-group-border) + var(--toolbar-divider-margin) + var(--toolbar-divider-width))
+  );
+  top: 50%;
+  width: var(--toolbar-divider-width);
+  height: 32px;
+  transform: translateY(-50%);
+  background: var(--slate-6);
+  pointer-events: none;
+  content: "";
 }
 
-[data-sheet-toolbar] {
-  scrollbar-width: auto;
-  scrollbar-color: auto;
+/* Hide the scrollbar while retaining horizontal wheel and touch scrolling. */
+.folio-sheet-toolbar-strip::-webkit-scrollbar {
+  display: none;
 }
-[data-sheet-toolbar]::-webkit-scrollbar {
-  height: 4px;
-  width: 0;
+
+/* Legacy sheet surfaces share the appearance palette, including portaled dialogs. */
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="bg-white"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="bg-[#fafbfc]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="bg-[#f5f6f7]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="bg-[#f9fafb]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="bg-[#fafafa]"] {
+  background: var(--slate-2);
 }
-[data-sheet-toolbar]::-webkit-scrollbar-thumb {
-  background: var(--slate-6);
-  border-radius: 4px;
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="bg-[#eef3ff]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="bg-[#e8efff]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="bg-[#edf2ff]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="bg-[#e6f4ff]"] {
+  background: var(--folio-accent-soft);
 }
-[data-sheet-toolbar]::-webkit-scrollbar-track {
-  background: transparent;
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="text-[#1f2329]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="text-[#4b5058]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="text-[#4e5969]"] {
+  color: var(--slate-12);
 }
-@supports not selector(::-webkit-scrollbar) {
-  [data-sheet-toolbar] {
-    padding-block: 0;
-    scrollbar-width: thin;
-  }
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="text-[#646a73]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="text-[#8f959e]"] {
+  color: var(--slate-11);
+}
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="text-[#3370ff]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="text-[#1677ff]"] {
+  color: var(--folio-accent-strong);
+}
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="border-[#dee0e3]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="border-[#e5e6eb]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="border-[#eff0f1]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="border-[#eef0f3]"],
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="border-[#eceef2]"] {
+  border-color: var(--slate-6);
+}
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="hover:bg-[#f2f3f5]"]:hover,
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="hover:bg-[#f5f6f7]"]:hover,
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="hover:bg-[#e9ecf1]"]:hover {
+  background: var(--slate-4);
+}
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="hover:bg-[#e8efff]"]:hover {
+  background: var(--folio-hover);
+}
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="hover:text-[#1f2329]"]:hover {
+  color: var(--slate-12);
+}
+.dark
+  :is(
+    [data-sheet-header],
+    [data-sheet-toolbar],
+    [data-sheet-tabs],
+    [data-sheet-formula-bar],
+    [data-sheet-footer],
+    [data-sheet-panel-overlay],
+    [data-sheet-chart],
+    .folio-menu,
+    [role="dialog"]
+  )
+  [class~="hover:text-[#3370ff]"]:hover {
+  color: var(--folio-accent-strong);
+}
+.dark [data-sheet-chart] text {
+  fill: var(--slate-11);
+}
+.dark [data-sheet-chart] line {
+  stroke: var(--slate-6);
+}
+.dark [data-sheet-formula] {
+  caret-color: var(--slate-12);
+}
+.dark [data-tool-color] svg[color] {
+  filter: drop-shadow(0 0 0.75px var(--slate-11));
+}
+.dark [data-sheet-cell] > .border-\[\#dee0e3\] {
+  border-color: #34363a;
+}
+.dark
+  [data-sheet-grid]
+  :is([role="rowheader"], [role="columnheader"], [role="row"] > .sticky.bg-\[\#f5f6f7\]) {
+  background: #212225;
+  color: var(--slate-11);
+  border-color: #34363a;
+}
+.dark [data-sheet-grid] :is([role="rowheader"], [role="columnheader"]).bg-ui-accent-soft {
+  background: var(--folio-accent-soft);
+  color: var(--folio-accent-strong);
+}
+.dark [data-sheet-grid] > div > [role="row"].bg-\[\#f5f6f7\] {
+  background: #212225;
+}
+.dark [data-sheet-grid] input {
+  background: #18191b;
+  color: #e8eaed;
 }
