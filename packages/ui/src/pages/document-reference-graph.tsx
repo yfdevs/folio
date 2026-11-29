@@ -325,7 +325,7 @@ export function DocumentReferenceGraph({
       <span className="hidden h-6 w-px bg-[#DEE0E3] sm:block"/>
       <div className="flex shrink-0 items-center gap-2 text-[15px] font-medium"><Network size={18}/>{("文档关系图")}</div>
       {multiHopMode && (
-        <div role="group" aria-label={("关系图跳数深度")} data-reference-graph-depth-picker className="inline-flex shrink-0 items-center rounded-md border border-[#DEE0E3] bg-[#F5F6F7] p-0.5 text-[12px]">
+        <div role="group" aria-label={("关系图跳数深度")} data-reference-graph-depth-picker className="ui-inset-group inline-flex shrink-0 items-center border border-[#DEE0E3] bg-[#F5F6F7] text-[12px]">
           {([1, 2, 3] as const).map((d) => (
             <button
               key={d}
@@ -333,7 +333,7 @@ export function DocumentReferenceGraph({
               data-graph-depth={d}
               aria-pressed={depth === d}
               onClick={() => setDepth(d)}
-              className={`h-7 rounded px-2 font-medium transition-colors ${depth === d ? "bg-white text-[#3370FF] shadow-xs" : "text-[#646A73] hover:text-[#1F2329]"}`}
+              className={`ui-inset-option h-7 px-2 font-medium transition-colors ${depth === d ? "bg-white text-[#3370FF] shadow-xs" : "text-[#646A73] hover:text-[#1F2329]"}`}
             >
               {(String(d) + " 跳")}
             </button>
@@ -443,17 +443,17 @@ export function DocumentReferenceGraph({
         </span>
       )}
       <span className="hidden lg:inline">{("单击切换中心，双击打开资源")}</span>
-      <div data-reference-zoom-controls className="ml-auto flex items-center gap-0.5 rounded-md border border-[#DEE0E3] bg-white p-0.5 text-[#646A73]">
-        <button type="button" aria-label={("缩小关系图")} title={("缩小")} disabled={!dimensions || zoom <= GRAPH_MIN_ZOOM} onClick={() => zoomAtCenter(stepGraphZoom(zoomRef.current, -1))} className="grid size-10 place-items-center rounded hover:bg-[#F2F3F5] disabled:opacity-35 sm:size-7"><Minus size={15}/></button>
-        <button type="button" aria-label={("重置关系图缩放，当前 " + String(Math.round(zoom * 100)) + "%")} title={("重置缩放")} disabled={!dimensions} onClick={() => zoomAtCenter(1)} className="h-10 min-w-11 rounded px-1 text-center tabular-nums hover:bg-[#F2F3F5] disabled:opacity-35 sm:h-7">{Math.round(zoom * 100)}%</button>
-        <button type="button" aria-label={("放大关系图")} title={("放大")} disabled={!dimensions || zoom >= GRAPH_MAX_ZOOM} onClick={() => zoomAtCenter(stepGraphZoom(zoomRef.current, 1))} className="grid size-10 place-items-center rounded hover:bg-[#F2F3F5] disabled:opacity-35 sm:size-7"><Plus size={15}/></button>
+      <div data-reference-zoom-controls className="ui-inset-group ml-auto flex items-center gap-0.5 border border-[#DEE0E3] bg-white text-[#646A73]">
+        <button type="button" aria-label={("缩小关系图")} title={("缩小")} disabled={!dimensions || zoom <= GRAPH_MIN_ZOOM} onClick={() => zoomAtCenter(stepGraphZoom(zoomRef.current, -1))} className="grid size-10 place-items-center ui-inset-option hover:bg-[#F2F3F5] disabled:opacity-35 sm:size-7"><Minus size={15}/></button>
+        <button type="button" aria-label={("重置关系图缩放，当前 " + String(Math.round(zoom * 100)) + "%")} title={("重置缩放")} disabled={!dimensions} onClick={() => zoomAtCenter(1)} className="h-10 min-w-11 ui-inset-option px-1 text-center tabular-nums hover:bg-[#F2F3F5] disabled:opacity-35 sm:h-7">{Math.round(zoom * 100)}%</button>
+        <button type="button" aria-label={("放大关系图")} title={("放大")} disabled={!dimensions || zoom >= GRAPH_MAX_ZOOM} onClick={() => zoomAtCenter(stepGraphZoom(zoomRef.current, 1))} className="grid size-10 place-items-center ui-inset-option hover:bg-[#F2F3F5] disabled:opacity-35 sm:size-7"><Plus size={15}/></button>
         <span className="mx-0.5 h-4 w-px bg-[#DEE0E3]"/>
         <button type="button" aria-label={("适应关系图画布")} title={("适应画布")} disabled={!dimensions} onClick={() => {
           const el = canvas.current;
           if (!el) return;
           const bounds = multiLayout ? multiHopGraphBounds(multiLayout) : singleLayout ? referenceGraphBounds(singleLayout) : null;
           if (bounds) zoomAtCenter(fitGraphZoom(bounds, { width: el.clientWidth, height: el.clientHeight }), { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
-        }} className="grid size-10 place-items-center rounded hover:bg-[#F2F3F5] disabled:opacity-35 sm:size-7"><Maximize2 size={14}/></button>
+        }} className="grid size-10 place-items-center ui-inset-option hover:bg-[#F2F3F5] disabled:opacity-35 sm:size-7"><Maximize2 size={14}/></button>
       </div>
       {shareSelection && <span role="status" className="basis-full text-right">{("请先打开分享链接查看关系")} <button type="button" className="text-[#3370FF]" onClick={() => openResource(shareSelection)}>{("打开资源")}</button></span>}
     </footer>

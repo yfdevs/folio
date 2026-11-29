@@ -65,6 +65,24 @@
   animation: ui-tooltip-in 100ms ease-out;
 }
 
+/* Concentric nested controls: inner radius = outer radius - padding - border.
+   Keep the geometry variables together when a compact variant changes its inset. */
+@layer components {
+  .ui-inset-group {
+    --inset-radius: var(--radius-md);
+    --inset-padding: 2px;
+    --inset-border: 1px;
+    border-radius: var(--inset-radius);
+    padding: var(--inset-padding);
+  }
+  .ui-inset-group > .ui-inset-option {
+    border-radius: max(0px, calc(var(--inset-radius) - var(--inset-padding) - var(--inset-border)));
+  }
+  .ui-segmented {
+    --inset-radius: 8px;
+  }
+}
+
 /* Shared menu geometry; content-sized surfaces retain the existing theme and shadow. */
 .ui-menu {
   padding: 4px;

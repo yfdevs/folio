@@ -663,7 +663,7 @@ export function SheetSidePanel({
 
             {canEdit && (
               <form onSubmit={(e) => void handleAddCondFormat(e)} className={panelSection}>
-                <div className="grid grid-cols-3 gap-1 rounded-md bg-[#eff0f1] p-0.5 text-[11px]">
+                <div className="ui-inset-group grid grid-cols-3 gap-1 bg-[#eff0f1] text-[11px] [--inset-border:0px]">
                   {(
                     [
                       { id: "highlight", label: "规则高亮" },
@@ -682,7 +682,7 @@ export function SheetSidePanel({
                         setCfMode(item.id);
                         setCfFormError("");
                       }}
-                      className={`h-7 rounded font-medium transition-colors ${
+                      className={`ui-inset-option h-7 font-medium transition-colors ${
                         cfMode === item.id
                           ? "bg-white text-ui-accent shadow-sm"
                           : "text-[#646a73] hover:text-[#1f2329]"

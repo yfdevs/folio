@@ -46,7 +46,7 @@ export function SegmentedControl<T extends string>({
         role={semantics === "tabs" ? "tablist" : "group"}
         aria-label={label}
         className={cn(
-          "ui-segmented isolate grid grid-cols-[repeat(var(--segment-columns),minmax(0,1fr))] gap-0.5 rounded-lg border border-[color-mix(in_srgb,var(--slate-6)_55%,transparent)] bg-[color-mix(in_srgb,var(--slate-3)_70%,var(--slate-2))] p-0.5",
+          "ui-segmented ui-inset-group isolate grid grid-cols-[repeat(var(--segment-columns),minmax(0,1fr))] gap-0.5 border border-[color-mix(in_srgb,var(--slate-6)_55%,transparent)] bg-[color-mix(in_srgb,var(--slate-3)_70%,var(--slate-2))]",
           className,
         )}
         style={{ "--segment-columns": columns ?? Math.max(1, options.length) } as CSSProperties}
@@ -101,7 +101,7 @@ export function SegmentedControl<T extends string>({
               disabled={option.disabled}
               {...option.dataAttr}
               data-segment-value={option.value}
-              className="ui-segmented-option relative isolate flex h-7 min-w-0 items-center justify-center rounded-[5px] px-2 text-xs leading-[18px] text-ui-muted outline-none transition-colors duration-[140ms] enabled:hover:bg-[color-mix(in_srgb,var(--slate-6)_30%,transparent)] enabled:hover:text-ui-text aria-selected:text-ui-accent aria-pressed:text-ui-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+              className="ui-segmented-option ui-inset-option relative isolate flex h-7 min-w-0 items-center justify-center px-2 text-xs leading-[18px] text-ui-muted outline-none transition-colors duration-[140ms] enabled:hover:bg-[color-mix(in_srgb,var(--slate-6)_30%,transparent)] enabled:hover:text-ui-text aria-selected:text-ui-accent aria-pressed:text-ui-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
               onClick={() => onChange(option.value)}
             >
               {selected && (

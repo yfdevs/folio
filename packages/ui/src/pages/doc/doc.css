@@ -713,8 +713,13 @@
   background: transparent;
 }
 .diagram-view-controls {
+  /* 4px controls + 4px inset share the outer 8px arc. */
+  border-radius: 8px;
   border: 0;
   background: color-mix(in srgb, var(--ui-panel, white) 94%, transparent);
+}
+.diagram-view-controls > button {
+  border-radius: 4px;
 }
 @media (hover: hover) {
   .doc-diagram[data-editable="false"] .diagram-view-controls {

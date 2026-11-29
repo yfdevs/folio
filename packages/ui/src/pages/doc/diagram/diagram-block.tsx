@@ -783,7 +783,7 @@ export function DiagramBlock({
           </div>
           {(editable || expanded) && (
             <div
-              className="diagram-view-controls absolute bottom-3 right-3 flex items-center gap-1 rounded-md p-1"
+              className="diagram-view-controls absolute bottom-3 right-3 flex items-center gap-1 p-1"
               onPointerDown={(event) => event.stopPropagation()}
             >
               <DocButton

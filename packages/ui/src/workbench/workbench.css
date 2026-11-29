@@ -42,14 +42,13 @@
   background: color-mix(in srgb, var(--app-primary) 9%, transparent);
 }
 .workbench-resource-filter.ui-segmented {
+  --inset-radius: 6px;
+  --inset-padding: 1px;
   gap: 1px;
-  padding: 1px;
-  border-radius: 6px;
 }
 .workbench-resource-filter .ui-segmented-option {
   height: 24px;
   padding: 0 6px;
-  border-radius: 4px;
   font-size: 11px;
   line-height: 16px;
 }
