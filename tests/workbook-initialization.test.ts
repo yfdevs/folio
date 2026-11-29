@@ -1,4 +1,4 @@
-import { createApp } from "../apps/server/src/app";
+import { createApp } from "../packages/sdk/src/app";
 import { expect, test } from "vite-plus/test";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -6,13 +6,13 @@ import type { AddressInfo } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createRoomStore } from "../apps/server/src/collaboration/rooms";
-import { createWorkspaceApi } from "../apps/server/src/workspace/api";
+import { createRoomStore } from "../packages/sdk/src/collaboration/rooms";
+import { createWorkspaceApi } from "../packages/sdk/src/workspace/api";
 import { createClient } from "../packages/client/src/index";
 import type { SheetSnapshot } from "@folio/core/sheet";
 
 test("new rooms are blank, saved workbooks survive restart, and rooms stay independent", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "folio-initialization-"));
+  const directory = await mkdtemp(join(tmpdir(), "collab-initialization-"));
   async function open() {
     const store = createRoomStore(directory);
     const api = createWorkspaceApi(store.getRoom);
@@ -53,7 +53,7 @@ test("new rooms are blank, saved workbooks survive restart, and rooms stay indep
     await service
       .client("saved")
       .writeCells(sheet.id, [{ address: "A1", raw: "持久化内容", stylePatch: { bold: true } }]);
-    await service.client("saved").updateWorkbook("我的工作簿");
+    await service.client("saved").renameWorkbook("我的工作簿");
     const saved = await service.snapshot("saved");
     await service.close();
     service = undefined;

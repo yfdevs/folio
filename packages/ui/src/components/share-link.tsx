@@ -4,8 +4,9 @@ import type { DocMeta, ShareInfo } from "../lib/api";
 import { nodeHref } from "../lib/route";
 
 /** Only expose a link after the current permission read has succeeded. */
-export function verifiedShareUrl(info: ShareInfo | undefined, origin: string, verified: boolean): string {
+export function verifiedShareUrl(info: ShareInfo | undefined, origin: string, verified: boolean, pathname?: string): string {
   if (!verified || !info || info.link.role === "none" || !info.link.token) return "";
+  if (pathname && /^\/(?:docs|sheets)\/[\w-]+\/?$/.test(pathname)) return new URL(pathname, origin).href;
   return `${origin}/#/${info.link.role === "anon" ? "p" : "s"}/${encodeURIComponent(info.link.token)}`;
 }
 
@@ -17,7 +18,7 @@ export function verifiedDirectShareUrl(info: ShareInfo | undefined, meta: Pick<D
     const base = new URL(origin);
     const url = new URL(pathname, base);
     if (!/^https?:$/.test(base.protocol) || url.origin !== base.origin) return "";
-    url.hash = nodeHref(meta);
+    url.hash = /^\/(?:docs|sheets)\/[\w-]+\/?$/.test(pathname) ? "" : nodeHref(meta);
     return url.toString();
   } catch { return ""; }
 }

@@ -7,7 +7,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
 import * as Y from "yjs";
-import { createWorkspaceServer } from "../apps/server/src/server";
+import { createWorkspaceServer } from "../packages/sdk/src/server";
 import { DocSession, replaceYText } from "../packages/ui/src/pages/doc/doc-session";
 import { DocCache } from "../packages/ui/src/pages/doc/doc-cache";
 
@@ -19,7 +19,7 @@ const blankBrowser = (origin: string) => {
 };
 
 test("real document clients save, relay carets, reload offline drafts and merge after reconnection", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "folio-doc-client-"));
+  const dir = await mkdtemp(join(tmpdir(), "collab-doc-client-"));
   let app = createWorkspaceServer({ projectRoot: process.cwd(), dataDir: dir });
   app.server.listen(0, "127.0.0.1");
   await once(app.server, "listening");
@@ -129,7 +129,7 @@ test("cache eviction retains unsynchronized drafts even when the normal snapshot
 });
 
 test("deleted documents stop live and cached clients instead of falling back to editable offline mode", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "folio-deleted-client-"));
+  const dir = await mkdtemp(join(tmpdir(), "collab-deleted-client-"));
   const app = createWorkspaceServer({ projectRoot: process.cwd(), dataDir: dir });
   app.server.listen(0, "127.0.0.1");
   await once(app.server, "listening");
@@ -150,7 +150,7 @@ test("deleted documents stop live and cached clients instead of falling back to 
     await expect.poll(() => live.state.status).toBe("saved");
     const removed = await fetch(origin + "/api/resources/doc/deleted-cache-check/trash", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Folio-Owner-Key": ownerKey },
+      headers: { "Content-Type": "application/json", "X-Owner-Key": ownerKey },
       body: "{}",
     });
     expect(removed.status).toBe(200);
@@ -163,7 +163,7 @@ test("deleted documents stop live and cached clients instead of falling back to 
       (
         await fetch(origin + "/api/resources/doc/deleted-cache-check/restore", {
           method: "POST",
-          headers: { "Content-Type": "application/json", "X-Folio-Owner-Key": ownerKey },
+          headers: { "Content-Type": "application/json", "X-Owner-Key": ownerKey },
           body: "{}",
         })
       ).status,

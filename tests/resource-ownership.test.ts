@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
-import { createWorkspaceServer } from "../apps/server/src/server";
+import { createWorkspaceServer } from "../packages/sdk/src/server";
 
 test("only the owner capability can trash or restore, all read/write and sync paths respect deletion after restart", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "folio-resource-owner-"));
+  const directory = await mkdtemp(join(tmpdir(), "collab-resource-owner-"));
   let app = createWorkspaceServer({ projectRoot: process.cwd(), dataDir: directory });
   let origin = "";
   const sockets: WebSocket[] = [];
@@ -22,8 +22,8 @@ test("only the owner capability can trash or restore, all read/write and sync pa
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Folio-User-Id": "7",
-        ...(ownerKey ? { "X-Folio-Owner-Key": ownerKey } : {}),
+        "X-User-Id": "7",
+        ...(ownerKey ? { "X-Owner-Key": ownerKey } : {}),
       },
       body: JSON.stringify(payload),
     });
@@ -103,7 +103,7 @@ test("only the owner capability can trash or restore, all read/write and sync pa
 });
 
 test("document deletion disconnects current clients, rejects new clients and keeps content for owner recovery", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "folio-doc-owner-"));
+  const directory = await mkdtemp(join(tmpdir(), "collab-doc-owner-"));
   const app = createWorkspaceServer({ projectRoot: process.cwd(), dataDir: directory });
   app.server.listen(0, "127.0.0.1");
   await once(app.server, "listening");
@@ -113,7 +113,7 @@ test("document deletion disconnects current clients, rejects new clients and kee
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(ownerKey ? { "X-Folio-Owner-Key": ownerKey } : {}),
+        ...(ownerKey ? { "X-Owner-Key": ownerKey } : {}),
       },
       body: JSON.stringify(payload),
     });

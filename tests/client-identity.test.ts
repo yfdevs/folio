@@ -1,24 +1,20 @@
-import { createApp } from "../apps/server/src/app";
+import { createApp } from "../packages/sdk/src/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import * as Y from "yjs";
-import {
-  createClient,
-  ClientApiError,
-  createFolioClient,
-  FolioApiError,
-} from "../packages/client/src/index";
-import { createWorkspaceApi } from "../apps/server/src/workspace/api";
+import { createClient, ApiError } from "../packages/client/src/index";
+import * as clientExports from "../packages/client/src/index";
+import { createWorkspaceApi } from "../packages/sdk/src/workspace/api";
 
-test("Folio client sends branded headers and exposes its named API error", async () => {
+test("client sends neutral identity headers and exposes its named API error", async () => {
   let received: Headers | undefined;
   let fail = false;
   const api = createClient({
     baseUrl: "http://localhost",
-    room: "folio",
+    room: "identity-test",
     userId: 42,
     name: "协作用户",
     fetch: async (_url, init) => {
@@ -29,16 +25,16 @@ test("Folio client sends branded headers and exposes its named API error", async
     },
   });
   await api.getWorkbook();
-  assert.equal(received?.get("X-Folio-User-Id"), "42");
-  assert.equal(decodeURIComponent(received!.get("X-Folio-Name")!), "协作用户");
+  assert.equal(received?.get("X-User-Id"), "42");
+  assert.equal(decodeURIComponent(received!.get("X-User-Name")!), "协作用户");
   fail = true;
   await assert.rejects(
     api.getWorkbook(),
-    (error) => error instanceof ClientApiError && error.status === 400,
+    (error) => error instanceof ApiError && error.status === 400,
   );
 });
 
-test("Folio headers and previous clients preserve the identity recorded by the server", async () => {
+test("neutral headers and previous clients preserve the identity recorded by the server", async () => {
   const doc = new Y.Doc();
   const bridge = createWorkspaceApi(() => ({ doc }));
   const server = createServer(createApp({ projectRoot: process.cwd(), workspace: bridge }));
@@ -47,11 +43,11 @@ test("Folio headers and previous clients preserve the identity recorded by the s
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   try {
     for (const [idHeader, nameHeader, uid] of [
-      ["X-Folio-User-Id", "X-Folio-Name", 42],
+      ["X-User-Id", "X-User-Name", 42],
       ["X-Misu-User-Id", "X-Misu-Name", 43],
       ["X-Jiange-User-Id", "X-Tongge-Name", 44],
     ] as const) {
-      const response = await fetch(origin + "/api/v1/rooms/folio-branding/versions", {
+      const response = await fetch(origin + "/api/v1/rooms/collab-branding/versions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -72,7 +68,10 @@ test("Folio headers and previous clients preserve the identity recorded by the s
   }
 });
 
-test("previous public client names remain aliases of the neutral API", () => {
-  assert.equal(createFolioClient, createClient);
-  assert.equal(FolioApiError, ClientApiError);
+test("client exposes only neutral public method and error names", () => {
+  assert.deepEqual(Object.keys(clientExports).sort(), [
+    "ApiError",
+    "createClient",
+    "createDriveClient",
+  ]);
 });

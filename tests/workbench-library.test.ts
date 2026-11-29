@@ -17,8 +17,8 @@ test("a common library retains both resource kinds per room, favorites and indep
   expect(items[1]).toMatchObject({ title: "预算修订", starred: true, openedAt: 1, updatedAt: 3 });
   expect(filterResources(items, "预算", "all", true)).toHaveLength(1);
   expect(filterResources(items, "预算", "doc")).toHaveLength(0);
-  expect(resourceHref("same-room", "doc")).toBe("?room=same-room&tool=doc#/d/same-room");
-  expect(resourceHref("same-room", "sheet")).toBe("?room=same-room#/s/same-room");
+  expect(resourceHref("same-room", "doc")).toBe("/docs/same-room");
+  expect(resourceHref("same-room", "sheet")).toBe("/sheets/same-room");
 });
 test("library restoration is identity-scoped and ignores malformed records", () => {
   const valid = recordResource([], "room", "doc", "说明", true, 1);

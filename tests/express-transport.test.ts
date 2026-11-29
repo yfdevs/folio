@@ -6,8 +6,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import { createApp } from "../apps/server/src/app";
-import { createWorkspaceApi } from "../apps/server/src/workspace/api";
+import { createApp } from "../packages/sdk/src/app";
+import { createWorkspaceApi } from "../packages/sdk/src/workspace/api";
 
 test("Express preserves mounted API paths, legacy bodies and JSON errors without consuming streams twice", async () => {
   const projectRoot = await mkdtemp(join(tmpdir(), "workspace-http-"));

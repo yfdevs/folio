@@ -14,7 +14,16 @@ import type {
 import { createTransport } from "./transport";
 
 export type * from "./types";
-export { ClientApiError } from "./transport";
+export { ApiError } from "./transport";
+export { createDriveClient } from "./drive";
+export type {
+  DriveClient,
+  DriveClientOptions,
+  DriveItem,
+  DriveKind,
+  DrivePage,
+  DriveQuery,
+} from "./drive";
 
 /** No UI/runtime dependencies; call from Node.js or your same-origin browser proxy. */
 export function createClient(options: ClientOptions) {
@@ -22,11 +31,18 @@ export function createClient(options: ClientOptions) {
   const sheet = (id: number) => `/worksheets/${id}`;
   const batch = (writes: WriteOptions = {}) => ({
     ...writes,
-    mutationId: writes.mutationId ?? crypto.randomUUID(),
+    mutationId:
+      writes.mutationId ??
+      (typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+            byte.toString(16).padStart(2, "0"),
+          ).join("")),
   });
   return {
     getWorkbook: () => request<Workbook>("/workbook"),
-    updateWorkbook: (title: string, expectedTitle?: string) =>
+    /** Change only the workbook title, with an optional optimistic title check. */
+    renameWorkbook: (title: string, expectedTitle?: string) =>
       request<{ title: string }>("/workbook", "PATCH", { title, expectedTitle }),
     listWorksheets: () =>
       request<{ worksheets: Omit<Worksheet, "cells">[]; workbookRevision: number }>("/worksheets"),
@@ -68,7 +84,7 @@ export function createClient(options: ClientOptions) {
       request<ValuesResult>(`${sheet(id)}/values?range=${encodeURIComponent(range)}`),
     writeValues: (id: number, start: string, values: CellValue[][], writes?: WriteOptions) =>
       request<WriteResult>(`${sheet(id)}/values`, "PUT", { start, values, ...batch(writes) }),
-    clearRange: (id: number, range: string, writes?: WriteOptions) =>
+    clearValues: (id: number, range: string, writes?: WriteOptions) =>
       request<WriteResult>(`${sheet(id)}/cells`, "DELETE", { range, ...batch(writes) }),
     listRecords: (
       id: number,
@@ -89,12 +105,14 @@ export function createClient(options: ClientOptions) {
       records: { rowNumber: number; values: RecordValues }[],
       writes?: WriteOptions & { headerRow?: number },
     ) => request<WriteResult>(`${sheet(id)}/records`, "PATCH", { records, ...batch(writes) }),
-    deleteRecords: (
+    /** Clear record values while keeping physical rows, formatting, and row numbers. */
+    clearRecords: (
       id: number,
       rowNumbers: number[],
       writes?: WriteOptions & { headerRow?: number },
     ) => request<WriteResult>(`${sheet(id)}/records`, "DELETE", { rowNumbers, ...batch(writes) }),
-    updateAxes: (
+    /** Insert, delete, or resize worksheet rows and columns. */
+    updateStructure: (
       id: number,
       operation: {
         op: "insert_row" | "insert_col" | "delete_row" | "delete_col" | "resize_row" | "resize_col";
@@ -117,7 +135,4 @@ export function createClient(options: ClientOptions) {
   };
 }
 
-/** @deprecated Use createClient. Kept for existing external consumers. */
-export { createClient as createFolioClient };
-/** @deprecated Use ClientApiError. Kept for existing external consumers. */
-export { ClientApiError as FolioApiError } from "./transport";
+export type Client = ReturnType<typeof createClient>;

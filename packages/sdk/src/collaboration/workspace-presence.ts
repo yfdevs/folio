@@ -9,7 +9,10 @@ interface PeerConnection {
   activity: number;
 }
 
-export function createWorkspacePresence(assertAccessible: (room: string) => void = () => {}) {
+export function createWorkspacePresence(
+  assertAccessible: (room: string) => void = () => {},
+  resolveId: (id: string) => string = (id) => id,
+) {
   const peers = new Map<string, Map<WebSocket, PeerConnection>>();
   let activity = 0;
   function send(roomId: string, message: unknown) {
@@ -25,7 +28,7 @@ export function createWorkspacePresence(assertAccessible: (room: string) => void
   function upgrade(req: IncomingMessage, socket: Duplex, head: Buffer) {
     const url = new URL(req.url || "/", "http://localhost");
     if (!/^\/api\/sheets\/\d+\/ws$/.test(url.pathname)) return;
-    const roomId = url.searchParams.get("room") || "";
+    const roomId = resolveId(url.searchParams.get("room") || "");
     if (!validRoom(roomId)) {
       socket.destroy();
       return;

@@ -4,3 +4,6 @@ data/
 *.log
 .vite-plus/
 .vite/
+collab-data/
+packages/sdk/web/
+*.tgz

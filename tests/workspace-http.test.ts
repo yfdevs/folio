@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import { Readable } from "node:stream";
 import type { IncomingMessage } from "node:http";
-import { body, BridgeError } from "../apps/server/src/http/workspace";
+import { body, BridgeError } from "../packages/sdk/src/http/workspace";
 
 function request(chunks: Buffer[]) {
   return Readable.from(chunks) as IncomingMessage;

@@ -1,4 +1,4 @@
-import { createApp } from "../apps/server/src/app";
+import { createApp } from "../packages/sdk/src/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -7,7 +7,7 @@ import type { AddressInfo } from "node:net";
 import * as Y from "yjs";
 import { seed } from "@folio/core/sheet";
 import { WebSocket } from "ws";
-import { createWorkspaceApi } from "../apps/server/src/workspace/api";
+import { createWorkspaceApi } from "../packages/sdk/src/workspace/api";
 import type { SheetSnapshot, SheetBatchResult } from "@folio/ui/types";
 
 test("original UI API: concurrent saves, conflict receipt, websocket revision, structural changes and version restore", async () => {

@@ -1,3 +1,4 @@
+import { createId } from "@folio/core";
 import { ViewState } from "@folio/components/view-state";
 import { request as httpRequest } from "../../lib/http";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -87,10 +88,12 @@ export function DocDialog({
 export function DocShare({ room, close }: { room: string; close: () => void }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
-  const url = new URL(location.origin + location.pathname);
-  url.searchParams.set("room", room);
-  url.searchParams.set("tool", "doc");
-  url.hash = `/d/${room}`;
+  const url = new URL(
+    location.pathname.startsWith("/docs/")
+      ? location.pathname
+      : `/docs/${encodeURIComponent(room)}`,
+    location.origin,
+  );
   return (
     <DocDialog title="分享文档" close={close}>
       <p className="mb-4 text-sm leading-6 text-ui-muted">
@@ -305,7 +308,7 @@ export function DocSidePanel({
             onSubmit={(event) => {
               event.preventDefault();
               if (!draft.trim()) return;
-              const id = crypto.randomUUID();
+              const id = createId();
               comments.set(id, {
                 id,
                 userId: session.userId,

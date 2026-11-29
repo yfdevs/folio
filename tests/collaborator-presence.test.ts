@@ -1,11 +1,11 @@
-import { createApp } from "../apps/server/src/app";
+import { createApp } from "../packages/sdk/src/app";
 import { expect, test } from "vite-plus/test";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
 import * as Y from "yjs";
-import { createWorkspaceApi } from "../apps/server/src/workspace/api";
+import { createWorkspaceApi } from "../packages/sdk/src/workspace/api";
 
 interface Collaborator {
   userId: number;

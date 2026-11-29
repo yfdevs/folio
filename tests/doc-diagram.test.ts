@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
-import { createWorkspaceServer } from "../apps/server/src/server";
+import { createWorkspaceServer } from "../packages/sdk/src/server";
 import { expect, test } from "vite-plus/test";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -251,7 +251,7 @@ test("a concurrently added child stays visible when its parent branch was delete
 });
 
 test("server history restores an editable diagram including theme, hierarchy, shape and extra edges", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "folio-diagram-history-"));
+  const dir = await mkdtemp(join(tmpdir(), "collab-diagram-history-"));
   const app = createWorkspaceServer({ projectRoot: process.cwd(), dataDir: dir });
   let editor: Editor | undefined;
   try {

@@ -5,11 +5,11 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { WebSocket } from "ws";
-import { createWorkspaceServer } from "../apps/server/src/server";
+import { createWorkspaceServer } from "../packages/sdk/src/server";
 import type { SheetChart, SheetSnapshot } from "@folio/core/sheet";
 
 test("composed server serves health, persists chart positions and rejects stale chart patches", async () => {
-  const root = await mkdtemp(join(tmpdir(), "folio-application-"));
+  const root = await mkdtemp(join(tmpdir(), "collab-application-"));
   const app = createWorkspaceServer({ projectRoot: root, dataDir: join(root, "data") });
   const sockets: WebSocket[] = [];
   app.server.listen(0, "127.0.0.1");
@@ -78,7 +78,7 @@ test("composed server serves health, persists chart positions and rejects stale 
 });
 
 test("application close releases both WebSocket protocols and room state and is repeatable", async () => {
-  const root = await mkdtemp(join(tmpdir(), "folio-shutdown-"));
+  const root = await mkdtemp(join(tmpdir(), "collab-shutdown-"));
   const app = createWorkspaceServer({ projectRoot: root, dataDir: join(root, "data") });
   const sockets: WebSocket[] = [];
   try {

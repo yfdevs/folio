@@ -41,27 +41,44 @@ function browserAt(url: string, values = new Map<string, string>(), entropy = 12
   };
 }
 
+test("LAN HTTP startup works when the browser does not expose randomUUID", async () => {
+  const { browser } = browserAt("http://192.168.1.10:3001/");
+  Object.defineProperty(browser.crypto, "randomUUID", { value: undefined });
+  const session = await createWorkspaceSession(browser);
+  expect(session.room).toBe("");
+  expect(session.userId).toBeGreaterThan(0);
+  expect(session.nodeId).toBe(0);
+  expect(session.home).toBe(true);
+});
+
 test.each([
-  ["https://folio.test/?room=query#/s/shared", "query"],
-  ["https://folio.test/#/s/shared", "shared"],
-  ["https://folio.test/#/p/previous", "previous"],
-  ["https://folio.test/?room=invalid!#/s/shared", "generated-room"],
-  ["https://folio.test/", "generated-room"],
-])("room resolution preserves link precedence: %s", async (url, room) => {
+  ["https://service.test/?room=query#/s/shared", "query", "/sheets/query"],
+  ["https://service.test/#/s/shared", "shared", "/sheets/shared"],
+  ["https://service.test/#/p/previous", "previous", "/sheets/previous"],
+  ["https://service.test/#/d/notes", "notes", "/docs/notes"],
+  ["https://service.test/?room=invalid!#/s/shared", "", "/"],
+  ["https://service.test/", "", "/"],
+  ["https://service.test/docs/abc", "abc", "/docs/abc"],
+  ["https://service.test/docs/abc?view=home&room=other", "abc", "/docs/abc"],
+  ["https://service.test/favorites/?room=other", "", "/favorites"],
+  ["https://service.test/sheets/abc", "abc", "/sheets/abc"],
+  ["https://service.test/folders/" + "a".repeat(32), "", "/folders/" + "a".repeat(32)],
+  ...["favorites", "trash", "recent"].map((view) => [
+    `https://service.test/${view}`,
+    "",
+    `/${view}`,
+  ]),
+])("page paths resolve without hashes: %s", async (url, room, path) => {
   const { browser, replaceState } = browserAt(url);
   const session = await createWorkspaceSession(browser);
   expect(session.room).toBe(room);
-  expect(session.nodeId).toBe(workspaceNodeId(room));
-  expect(replaceState).toHaveBeenCalledWith(
-    null,
-    "",
-    `${url === "https://folio.test/" ? "?view=home&room=" : "?room="}${room}${browser.location.hash}`,
-  );
+  expect(session.nodeId).toBe(room ? workspaceNodeId(room) : 0);
+  expect(replaceState).toHaveBeenCalledWith(null, "", path);
 });
 
 test("existing visitor identity and unrelated query parameters survive startup", async () => {
   const { browser, values, replaceState } = browserAt(
-    "https://folio.test/?room=existing&tab=notes",
+    "https://service.test/?room=existing&tab=notes",
   );
   values.set("tongge-native-user", "42");
   values.set("tongge-name", " 林晓 ");
@@ -69,11 +86,11 @@ test("existing visitor identity and unrelated query parameters survive startup",
   expect(session.userId).toBe(42);
   expect(session.name).toBe("林晓");
   expect(session.me.user.name).toBe("林晓");
-  expect(replaceState).toHaveBeenCalledWith(null, "", "?room=existing&tab=notes");
+  expect(replaceState).toHaveBeenCalledWith(null, "", "/sheets/existing?tab=notes");
 });
 
 test("new visitors retain their session identity across reloads", async () => {
-  const { browser } = browserAt("https://folio.test/?room=existing");
+  const { browser } = browserAt("https://service.test/?room=existing");
   const first = await createWorkspaceSession(browser);
   expect(first.userId).toBe(124);
   expect(first.name).toBe("访客124");
@@ -81,11 +98,11 @@ test("new visitors retain their session identity across reloads", async () => {
 });
 
 test("room transport preserves request headers and reads updated display names", async () => {
-  const { browser } = browserAt("https://folio.test/?room=existing");
+  const { browser } = browserAt("https://service.test/?room=existing");
   const transport = vi.mocked(browser.fetch);
   const session = await createWorkspaceSession(browser);
   installWorkspaceTransport(browser, session);
-  const request = new Request("https://folio.test/api/sheets/1", {
+  const request = new Request("https://service.test/api/sheets/1", {
     headers: { Authorization: "example" },
   });
   await browser.fetch(request);
@@ -106,7 +123,7 @@ test("room transport preserves request headers and reads updated display names",
 });
 
 test("non API and external fetches are passed through unchanged", async () => {
-  const { browser } = browserAt("https://folio.test/?room=existing");
+  const { browser } = browserAt("https://service.test/?room=existing");
   const transport = vi.mocked(browser.fetch);
   installWorkspaceTransport(browser, await createWorkspaceSession(browser));
   const init = { headers: { "X-Custom": "kept" } };
@@ -117,38 +134,40 @@ test("non API and external fetches are passed through unchanged", async () => {
 });
 
 test("WebSocket room identity, existing query and protocols are preserved", async () => {
-  const { browser } = browserAt("https://folio.test/?room=existing");
+  const { browser } = browserAt("https://service.test/?room=existing");
   const session = await createWorkspaceSession(browser);
   installWorkspaceTransport(browser, session);
   session.name = "协作者";
-  const socket = new browser.WebSocket("wss://folio.test/api/sheets/1/ws?token=kept", ["protocol"]);
+  const socket = new browser.WebSocket("wss://service.test/api/sheets/1/ws?token=kept", [
+    "protocol",
+  ]);
   const url = new URL(String(socket.url));
   expect(url.searchParams.get("room")).toBe("existing");
   expect(url.searchParams.get("name")).toBe("协作者");
   expect(url.searchParams.get("userId")).toBe(String(session.userId));
   expect(url.searchParams.get("token")).toBe("kept");
   expect((socket as unknown as { protocols: string[] }).protocols).toEqual(["protocol"]);
-  const other = new browser.WebSocket("wss://folio.test/sync?room=legacy");
+  const other = new browser.WebSocket("wss://service.test/sync?room=legacy");
   expect(new URL(String(other.url)).searchParams.get("room")).toBe("legacy");
 });
 
 test("independent tabs and later browser sessions share identity and avatar color across rooms", async () => {
   const shared = new Map<string, string>();
-  const firstTab = browserAt("https://folio.test/?room=first", shared, 123);
+  const firstTab = browserAt("https://service.test/?room=first", shared, 123);
   const first = await createWorkspaceSession(firstTab.browser);
-  const secondTab = browserAt("https://folio.test/?room=second", shared, 987654);
+  const secondTab = browserAt("https://service.test/?room=second", shared, 987654);
   const second = await createWorkspaceSession(secondTab.browser);
   expect(first.userId).toBe(second.userId);
   expect(first.nodeId).not.toBe(second.nodeId);
   expect(firstTab.sessionValues).not.toBe(secondTab.sessionValues);
   expect(colorFor(first.userId - 1)).toBe(colorFor(second.userId - 1));
   expect(
-    (await createWorkspaceSession(browserAt("https://folio.test/", shared, 999).browser)).userId,
+    (await createWorkspaceSession(browserAt("https://service.test/", shared, 999).browser)).userId,
   ).toBe(first.userId);
 });
 
 test("previous tab identity migrates once and cannot overwrite the shared browser identity", async () => {
-  const { browser, values, sessionValues } = browserAt("https://folio.test/?room=existing");
+  const { browser, values, sessionValues } = browserAt("https://service.test/?room=existing");
   sessionValues.set("tongge-native-user", "42");
   expect((await createWorkspaceSession(browser)).userId).toBe(42);
   expect(values.get("tongge-native-user")).toBe("42");
@@ -160,7 +179,7 @@ test("previous tab identity migrates once and cannot overwrite the shared browse
 test.each(["0", "-1", "NaN", "Infinity", "2.5", "2000000001"])(
   "invalid stored identity %s is replaced",
   async (value) => {
-    const { browser, values, sessionValues } = browserAt("https://folio.test/?room=existing");
+    const { browser, values, sessionValues } = browserAt("https://service.test/?room=existing");
     values.set("tongge-native-user", value);
     sessionValues.set("tongge-native-user", value);
     expect((await createWorkspaceSession(browser)).userId).toBe(124);
@@ -171,8 +190,8 @@ test.each(["0", "-1", "NaN", "Infinity", "2.5", "2000000001"])(
 test("simultaneous first tabs serialize identity creation through the shared browser lock", async () => {
   const shared = new Map<string, string>();
   const tabs = [
-    browserAt("https://folio.test/?room=first", shared, 10),
-    browserAt("https://folio.test/?room=second", shared, 20),
+    browserAt("https://service.test/?room=first", shared, 10),
+    browserAt("https://service.test/?room=second", shared, 20),
   ];
   let queue: Promise<unknown> = Promise.resolve();
   const request = vi.fn((_name: string, callback: () => number) => {

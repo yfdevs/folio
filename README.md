@@ -13,7 +13,7 @@ vp install
 pnpm dev
 ```
 
-访问 <http://localhost:5173> 进入工作台首页。侧栏统一新建和打开云文档、电子表格，支持搜索、类型筛选与收藏；资源名称随编辑器标题同步，最近打开和收藏按当前浏览器访客保存，其他标签页会同步更新。使用编辑器中的「分享」复制资源链接，也可访问 `/?tool=doc` 创建文档。文档地址为 `?room=标识&tool=doc#/d/标识`，同名 room 的表格和文档内容相互隔离。开发服务器将 HTTP 和 WebSocket 代理到 3001；局域网访问使用本机 IP。
+访问 <http://localhost:5173> 进入共享空间。连接同一服务的用户可查看统一目录，新建云文档、电子表格和文件夹，支持搜索、类型筛选、移动、收藏、最近访问与回收站。标题与编辑器同步，创建者可移动、删除和恢复内容。普通路径 `/docs/:id`、`/sheets/:id`、`/folders/:id` 支持直接访问与刷新，分享无需填写房间号。旧 query/hash 链接保留兼容。开发服务器将 HTTP 和 WebSocket 代理到 3001；局域网访问使用本机 IP。
 
 ```sh
 pnpm typecheck
@@ -26,18 +26,19 @@ pnpm verify
 
 ## 目录与职责
 
-| 目录                           | 职责                                         |
-| ------------------------------ | -------------------------------------------- |
-| `apps/web/src/`                | 浏览器启动、访客会话、房间网络适配           |
-| `apps/server/src/`             | Express / WebSocket 服务、工作簿接口与持久化 |
-| `packages/core/src/`           | 无 React 依赖的共享领域逻辑与表格协议类型    |
-| `packages/ui/src/components/`  | 跨功能组件、控件、对话框                     |
-| `packages/ui/src/pages/sheet/` | 表格界面、纯计算模型与功能面板               |
-| `packages/ui/src/lib/`         | 浏览器 API、离线存储与同步                   |
-| `packages/client/src/`         | 零运行时依赖的外部 API v1 客户端             |
-| `tests/`                       | 领域边界、接口兼容与集成回归测试             |
-| `scripts/`                     | 图标 / 浮层审计工具                          |
-| `docs/`                        | 架构规范、设计约定和接口说明                 |
+| 目录                           | 职责                                            |
+| ------------------------------ | ----------------------------------------------- |
+| `apps/web/src/`                | 浏览器启动、访客会话、房间网络适配              |
+| `apps/server/src/`             | 独立服务启动入口与环境变量适配                  |
+| `packages/sdk/src/`            | 可安装的协同服务、持久化与 HTTP / WebSocket API |
+| `packages/core/src/`           | 无 React 依赖的共享领域逻辑与表格协议类型       |
+| `packages/ui/src/components/`  | 跨功能组件、控件、对话框                        |
+| `packages/ui/src/pages/sheet/` | 表格界面、纯计算模型与功能面板                  |
+| `packages/ui/src/lib/`         | 浏览器 API、离线存储与同步                      |
+| `packages/client/src/`         | 零运行时依赖的外部 API v1 客户端                |
+| `tests/`                       | 领域边界、接口兼容与集成回归测试                |
+| `scripts/`                     | 图标 / 浮层审计工具                             |
+| `docs/`                        | 架构规范、设计约定和接口说明                    |
 
 内部依赖使用 `workspace:*`。新增功能先进入所属模块，只有形成独立职责和稳定接口后才拆包。
 
@@ -46,6 +47,7 @@ pnpm verify
 - [架构边界与维护规范](docs/architecture.md)：模块职责、依赖方向、兼容要求、测试策略。
 - [UI 设计规范](DESIGN.md)、[图标规范](docs/icons.md)、[浮层规范](docs/ui-surfaces.md)。
 - [对外 API v1 与客户端](docs/public-api-v1.md)。
+- [嵌入 Node.js / Electron 的服务包](packages/sdk/README.md)：安装、配置、启动与关闭。
 - [服务端说明](apps/server/README.md)、[UI 包说明](packages/ui/README.md)、[Core 包说明](packages/core/README.md)。
 
 样式从 `@folio/ui/styles.css` 统一导入；布局与静态样式优先使用 Tailwind，按钮和输入框复用 `@folio/components/styles`。运行时计算的网格尺寸、坐标、颜色继续使用动态样式。
@@ -62,9 +64,13 @@ pnpm verify
 
 原版 UI 协议由 `workspace/api.ts` 适配。旧格式房间首次打开时转换为快照，保留原数据；单元格写入检查版本，避免旧值静默覆盖。行列结构操作同步更新公式及图表引用，无法解析的公式拒绝修改；删除行列前自动保存历史版本。XLSX 导入替换工作簿，操作前会确认。复杂 Excel 互操作和离线合并仍存在未覆盖边界。服务端重启后刷新页面恢复实时连接。
 
-`data/`、构建产物和缓存不提交。新房间初始化为空白工作簿。本机提供 12 份独立示例：6 份电子表格（咖啡经营、旅行分摊、杂货库存、产品迭代、阅读学习、书市活动，共 18 张工作表）与 6 份云文档（摄影展策划、骑行研究、CSV 技术方案、写作练习、周末手账、社区共创纪要），包含公式、图表、表格、任务、代码和可编辑导图。入口已加入本机浏览器的工作台；也可直接打开 [经营分析表格](http://localhost:5173/?room=sample-coffee-v2) 或 [摄影展策划文档](http://localhost:5173/?room=sample-exhibition-v2&tool=doc)。
+`data/`、构建产物和缓存不提交。新房间初始化为空白工作簿。本机提供 12 份独立示例：6 份电子表格（咖啡经营、旅行分摊、杂货库存、产品迭代、阅读学习、书市活动，共 18 张工作表）与 6 份云文档（摄影展策划、骑行研究、CSV 技术方案、写作练习、周末手账、社区共创纪要），包含公式、图表、表格、任务、代码和可编辑导图。已有数据文件自动加入服务端共享目录；也可直接打开 [经营分析表格](http://localhost:5173/sheets/sample-coffee-v2) 或 [摄影展策划文档](http://localhost:5173/docs/sample-exhibition-v2)。
 
-示例文件位于 `data/sample-*-v2.bin` 和 `data/doc.sample-*-v2.bin`。本机的 `data/generate-examples.mjs` 可重新生成缺失示例，不覆盖已有房间；`data/import-examples.html` 用于导入当前浏览器的资源索引，开发时通过 Vite 的 `/@fs/<仓库绝对路径>/data/import-examples.html` 访问。示例、生成器与索引均属于本地数据，不进入源码或构建产物；部署到其他机器时需自行复制房间文件，浏览器资源索引需另行导入。
+示例文件位于 `data/sample-*-v2.bin` 和 `data/doc.sample-*-v2.bin`。本机的 `data/generate-examples.mjs` 可重新生成缺失示例，不覆盖已有房间；旧 `data/import-examples.html` 仅用于兼容以前的浏览器索引；共享目录会自动发现示例文件，无需再导入索引。示例与生成器属于本地数据，不进入源码或构建产物；部署到其他机器时复制数据文件即可。
+
+## 嵌入其他程序
+
+`@folio/sdk` 将服务端、编辑界面和数据客户端封装为一个可安装包，支持 Node.js / Electron。调用 `await startServer({ dataDir, host, port })` 启动，使用返回的 `service.baseUrl` 打开编辑页、`service.lanUrls` 获取局域网地址、`service.drive.list()` 查找文档、`service.drive.openWorkbook(id)` 操作数据、`service.stop()` 关闭。默认监听 `0.0.0.0:3001`，允许局域网访问；传 `host: "127.0.0.1"` 可限制为本机。数据目录为宿主工作目录下的 `collab-data/`；Electron 应显式指定可写用户目录。独立应用仍使用仓库根目录 `data/` 与原有环境变量，数据格式保持兼容。包尚未发布到 npm，本地打包安装和完整配置见 [服务包说明](packages/sdk/README.md)。
 
 ## 来源与许可
 

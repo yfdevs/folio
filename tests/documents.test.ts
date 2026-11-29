@@ -6,11 +6,11 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
 import * as Y from "yjs";
-import { createWorkspaceServer } from "../apps/server/src/server";
+import { createWorkspaceServer } from "../packages/sdk/src/server";
 import { replaceYText } from "../packages/ui/src/pages/doc/doc-session";
 
 async function fixture() {
-  const dir = await mkdtemp(join(tmpdir(), "folio-doc-"));
+  const dir = await mkdtemp(join(tmpdir(), "collab-doc-"));
   let app = createWorkspaceServer({ projectRoot: process.cwd(), dataDir: dir });
   const sockets: WebSocket[] = [];
   const docs: Y.Doc[] = [];

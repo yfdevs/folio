@@ -16,7 +16,7 @@ export const libraryKey = (userId: number) => `folio-workbench-v1:${userId}`;
 export const resourceKey = (item: Pick<WorkbenchResource, "room" | "kind">) =>
   `${item.kind}:${item.room}`;
 export function resourceHref(room: string, kind: ResourceKind) {
-  return `?room=${encodeURIComponent(room)}${kind === "doc" ? "&tool=doc" : ""}#/${kind === "doc" ? "d" : "s"}/${encodeURIComponent(room)}`;
+  return `/${kind === "doc" ? "docs" : "sheets"}/${encodeURIComponent(room)}`;
 }
 export function readLibrary(
   storage: Pick<Storage, "getItem">,

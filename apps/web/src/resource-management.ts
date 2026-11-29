@@ -17,7 +17,7 @@ async function request(path: string, payload: unknown, ownerKey?: string, signal
     signal,
     headers: {
       "Content-Type": "application/json",
-      ...(ownerKey ? { "X-Folio-Owner-Key": ownerKey } : {}),
+      ...(ownerKey ? { "X-Owner-Key": ownerKey } : {}),
     },
     body: JSON.stringify(payload),
   });

@@ -8,10 +8,17 @@ const mime: Record<string, string> = {
   ".css": "text/css",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain; charset=utf-8",
 };
 
-export function serveStatic(req: IncomingMessage, res: ServerResponse, projectRoot: string) {
-  const root = resolve(projectRoot, "apps/web/dist");
+export function serveStatic(
+  req: IncomingMessage,
+  res: ServerResponse,
+  projectRoot: string,
+  webDir = resolve(projectRoot, "apps/web/dist"),
+) {
+  const root = resolve(webDir);
   const url = new URL(req.url || "/", "http://localhost");
   const pathname = url.pathname;
   let file = resolve(root, "." + decodeURIComponent(pathname));
@@ -21,12 +28,17 @@ export function serveStatic(req: IncomingMessage, res: ServerResponse, projectRo
   try {
     let content: Buffer | string = readFileSync(file);
     if (extname(file) === ".html") {
-      const kind =
-        url.searchParams.get("view") === "home"
-          ? "home"
-          : url.searchParams.get("tool") === "doc"
-            ? "doc"
-            : "sheet";
+      const kind = url.pathname.startsWith("/docs/")
+        ? "doc"
+        : url.pathname.startsWith("/sheets/")
+          ? "sheet"
+          : url.searchParams.get("view") === "home"
+            ? "home"
+            : url.searchParams.get("tool") === "doc"
+              ? "doc"
+              : url.searchParams.has("room")
+                ? "sheet"
+                : "home";
       content = content
         .toString()
         .replace(

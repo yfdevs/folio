@@ -7,11 +7,11 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import { createRoomStore, type RoomStore } from "../apps/server/src/collaboration/rooms";
-import { serveStatic } from "../apps/server/src/http/static";
+import { createRoomStore, type RoomStore } from "../packages/sdk/src/collaboration/rooms";
+import { serveStatic } from "../packages/sdk/src/http/static";
 
 test("room stores isolate rooms and reload persisted updates in a fresh store", async () => {
-  const root = await mkdtemp(join(tmpdir(), "folio-rooms-"));
+  const root = await mkdtemp(join(tmpdir(), "collab-rooms-"));
   const stores: RoomStore[] = [];
   try {
     const dataDir = join(root, "nested", "data");
@@ -64,7 +64,7 @@ test("room stores isolate rooms and reload persisted updates in a fresh store", 
 });
 
 async function withStaticServer(run: (origin: string, root: string) => Promise<void>) {
-  const root = await mkdtemp(join(tmpdir(), "folio-static-"));
+  const root = await mkdtemp(join(tmpdir(), "collab-static-"));
   const server: Server = createServer((req, res) => serveStatic(req, res, root));
   try {
     server.listen(0, "127.0.0.1");

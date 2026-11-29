@@ -14,5 +14,8 @@
   },
   "scripts": {
     "typecheck": "vp exec tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@folio/core": "workspace:*"
   }
 }

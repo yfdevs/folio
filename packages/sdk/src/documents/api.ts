@@ -22,11 +22,13 @@ interface Peer {
 export function createDocumentApi(
   store: RoomStore,
   assertAccessible: (room: string) => void = () => {},
+  resolveId: (id: string) => string = (id) => id,
 ) {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 * 1024 });
   const groups = new Map<string, Map<WebSocket, Peer>>();
   const servers = new Set<Server>();
   function open(id: string) {
+    id = resolveId(id);
     assertAccessible(id);
     const room = store.getRoom(`doc.${id}`);
     if (!room.doc.getMap("document-meta").has("createdAt")) {
@@ -86,7 +88,8 @@ export function createDocumentApi(
       /^\/api\/documents\/([\w-]{1,64})(?:\/(versions)(?:\/([\w-]+)\/restore)?)?$/,
     );
     if (!match) return json(res, { error: "not_found", message: "接口不存在" }, 404);
-    const [, id, resource, versionId] = match;
+    const [, identifier, resource, versionId] = match;
+    const id = resolveId(identifier);
     try {
       const room = open(id);
       if (!resource && req.method === "GET")
@@ -160,7 +163,7 @@ export function createDocumentApi(
     const url = new URL(req.url || "/", "http://localhost");
     const match = url.pathname.match(/^\/api\/documents\/([\w-]{1,64})\/ws$/);
     if (!match) return;
-    const id = match[1];
+    const id = resolveId(match[1]);
     try {
       assertAccessible(id);
     } catch {
@@ -244,5 +247,14 @@ export function createDocumentApi(
   const disconnect = (id: string) => {
     for (const client of groups.get(id)?.keys() ?? []) client.close(4004, "resource_deleted");
   };
-  return { handle, install, close, disconnect };
+  function rename(id: string, title: string) {
+    const room = open(id);
+    room.doc.transact(() => {
+      const text = room.doc.getText("document-title");
+      text.delete(0, text.length);
+      text.insert(0, title);
+      room.doc.getMap("document-meta").set("updatedAt", new Date().toISOString());
+    });
+  }
+  return { handle, install, close, disconnect, rename };
 }

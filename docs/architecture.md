@@ -6,7 +6,8 @@
 web ──> ui ──> core ──> sheet-sdk / yjs
  │       │
  └───────┴──> components ──> React / Motion / Tailwind
-server ──────> core
+server ──> service ──> core
+Node / Electron ──> service ──> client
 外部程序 ──> client ──> HTTP API v1
 ```
 
@@ -16,7 +17,9 @@ server ──────> core
 
 浏览器 `main.tsx` 只组合启动。`workspace-session.ts` 解析房间链接并恢复访客身份；`workspace-transport.ts` 注入房间请求头和 WebSocket 参数；`workspace.tsx` 管理名称输入与工作台展示。访客 ID 持久保存在同源 localStorage，首次初始化迁移旧的 sessionStorage ID；支持 Web Locks 时串行化多标签首次创建。每个标签保留独立 WebSocket 连接，服务端按用户去重头像并选用最近活动连接的光标，关闭一个标签不会移除其他标签的在线状态。网络适配在首次请求前安装一次，后续请求读取当前名称。UI 的 JSON 请求共用 `lib/http.ts`，保留统一的错误类身份、状态码和错误详情；历史接口在调用时增加自身协议头。
 
-服务端 `index.ts` 只解析启动环境、监听端口和处理退出信号；`app.ts` 创建 Express 应用并挂载 `routes/` 与 `middleware/`；`server.ts` 负责组合 HTTP / WebSocket 并提供统一关闭方法。`workspace/` 聚合接口、快照迁移、元数据、身份校验和行列引用变换；`http/` 聚合响应及请求体处理，`collaboration/` 聚合持久化与两种同步协议。`collaboration/rooms.ts` 负责 Y.Doc 生命周期、原子文件替换及广播；`collaboration/sync.ts` 保留旧 `/sync` 协议；`http/static.ts` 提供静态文件和 SPA 回退。`workspace/cells.ts` 承接单元格批次、幂等回执、冲突与编辑历史，HTTP 层只适配请求和响应。工作簿 API 的业务提交仍通过统一保存路径完成，避免两个 API 各自修改版本和广播。
+`apps/server/src/index.ts` 仅将环境变量适配到 `@folio/sdk` 并处理退出信号，仓库独立应用继续使用原数据路径。服务实现统一位于 `packages/sdk/src/`：公开 `index.ts` 提供 `startServer()`、配置校验、监听失败清理和绑定实例的客户端；CLI 单独负责参数与进程信号。导入公开模块不会启动监听或注册进程钩子。
+
+服务包内的 `app.ts` 创建 Express 应用并挂载 `routes/` 与 `middleware/`；`server.ts` 负责组合 HTTP / WebSocket 并提供统一关闭方法。`workspace/` 聚合接口、快照迁移、元数据、身份校验和行列引用变换；`http/` 聚合响应及请求体处理，`collaboration/` 聚合持久化与两种同步协议。`collaboration/rooms.ts` 负责 Y.Doc 生命周期、原子文件替换及广播；`collaboration/sync.ts` 保留旧 `/sync` 协议；`http/static.ts` 提供静态文件和 SPA 回退。`workspace/cells.ts` 承接单元格批次、幂等回执、冲突与编辑历史，HTTP 层只适配请求和响应。工作簿 API 的业务提交仍通过统一保存路径完成，避免两个 API 各自修改版本和广播。
 
 不要顺便重命名存储键、HTTP 请求头、WebSocket 消息、Yjs map 或房间格式。这些都是已有数据和客户端使用的协议。
 
@@ -70,7 +73,7 @@ server ──────> core
 
 `@folio/ui/doc` 按需加载文档编辑器，避免表格入口加载 Tiptap。正文位于 Y.XmlFragment `document-body`，标题使用 Y.Text `document-title`，讨论位于 `document-comments`；编辑、撤销与远程光标由 Tiptap 的 Yjs 插件维护。文档会话的网络与 IndexedDB 生命周期在页面卸载时统一结束。离线缓存按访客和 room 隔离，未同步草稿不能参与自动淘汰；服务器确认落盘后才能显示已保存。
 
-`server/documents/api.ts` 负责文档协议、初始化和版本检查点，复用 room store 的持久化路径。内部内容键 `doc.{room}` 与历史键 `doc-history.{room}` 不与表格 room 混用。检查点仅复制标题和正文，保留富文本属性，不递归复制版本；恢复前自动备份，通过既有广播通知所有文档客户端。
+`packages/sdk/src/documents/api.ts` 负责文档协议、初始化和版本检查点，复用 room store 的持久化路径。内部内容键 `doc.{room}` 与历史键 `doc-history.{room}` 不与表格 room 混用。检查点仅复制标题和正文，保留富文本属性，不递归复制版本；恢复前自动备份，通过既有广播通知所有文档客户端。
 
 文件转换调用 Jiange SDK 的纯 HTML / Markdown / DOCX 接口，避免为转换临时构造协作文档。编辑器的任务和内嵌图片属性通过 `doc-format-blocks.ts` 适配；格式损失向用户提示。所有 JSON 请求仍经 `lib/http.ts`。新增文档菜单和弹窗纳入浮层与图标审计。
 
@@ -80,7 +83,7 @@ server ──────> core
 
 ## 工作台导航与文档交互
 
-`@folio/ui/workbench` 提供共同的首页、资源侧栏与资源索引纯函数；`apps/web/src/workspace.tsx` 持有访客隔离的索引、收藏和导航。索引以资源类型与 room 共同定位，避免文档和表格互相覆盖；编辑器通过标题回调更新名称，正文和保存状态仍由各自会话维护。索引为当前浏览器的资源入口，不替代服务端权限或团队资源目录。直接资源链接保留原格式；无资源链接时默认进入首页，不初始化工作簿。
+`@folio/ui/workbench` 提供共同侧栏与 `DriveBrowser` 文件管理器；`apps/web/src/workspace.tsx` 通过目录客户端读取同一服务的共享目录，以服务端 ID 定位文档、表格与文件夹。搜索、收藏、最近访问、回收站、移动与目录面包屑不依赖浏览器历史索引。页面采用普通路径，Vite 与内置静态服务均提供 SPA 回退；旧链接解析后替换为规范地址。正文和保存状态由各自会话维护，首页不初始化工作簿。
 
 `doc-outline.tsx` 监听正文自身滚动与尺寸变化，根据现存标题位置更新阅读状态；点击章节只滚动正文，不设置编辑选区。目录连续路径由 `doc-outline-path.ts` 按标题层级计算，圆角弯折与累计弧长共用同一模型；Motion 只动画累计距离，圆点沿曲线行进，已读轨迹同步绘制，不逐帧更新 React 状态。悬停仅预览位置，不改变正文阅读定位；减少动态效果时直接定位。`diagram-templates.ts` 处理模板与缩进大纲解析；大纲应用对已有主题逐节点更新并保留 ID，新增与删除进入单个编辑事务。备注、优先级和完成标记保存在主题属性中，随正文版本和 HTML / Markdown 可编辑数据一起保留。
 
@@ -90,7 +93,7 @@ server ──────> core
 
 ## 资源所有权与全局回收站
 
-`server/resources/api.ts` 在私有 `.resources.json` 中原子保存资源类型、room、所有者 ID、所有者凭证哈希与删除时间。新资源先经 POST /api/resources 注册，服务端生成 256 位管理凭证，仅创建端收到明文并在访客隔离的本地存储中保存；共享 Y.Doc、分享链接和普通状态响应不含凭证。删除及恢复按凭证校验，不能通过伪造用户 ID 获取所有者权限。旧房间没有可信所有权记录时保持可访问但禁止认领和管理。
+`packages/sdk/src/resources/api.ts` 在私有 `.resources.json` 原子保存目录、所有者凭证哈希、收藏、访问时间与删除批次；内容继续使用原 Yjs 二进制格式。公开 ID 与历史内部存储键通过适配器映射，历史文件按元数据自动发现，目录响应不包含内部键和私有凭证。创建时返回随机管理能力，由远程调用端保存；宿主使用独立、仅在进程内持有的管理能力整理整个空间。移动会检查目录环，删除文件夹先检查整个子树的管理能力，再整体软删除。恢复保留原结构，父目录仍被删除时禁止单独恢复子项。`resources/content.ts` 缓存冷文档元数据，避免列出目录时把所有文件加载成活跃协同会话。
 
 全局删除为可恢复的移至回收站，保留正文与版本；读取、写入、公开 API、Doc WebSocket、Sheet presence 和旧 /sync 都检查删除状态。删除确认落盘后关闭在线连接，客户端显示已删除状态并停止重连；恢复只能由所有者执行。浏览器本地缓存不作为访问授权依据，但已下载副本无法远程销毁。
 
@@ -107,3 +110,9 @@ Doc 评论与版本历史复用 Drawer，Presence 宿主持续挂载以保留退
 侧栏底部 `workbench/user-menu.tsx` 负责用户区和更多菜单，回收站入口集中在这里；复用公共 MenuPortal、菜单尺寸与键盘导航，支持外部点击、Esc、焦点恢复，并在侧栏收起时关闭。资源所有权与回收站恢复逻辑仍在工作台和应用层。
 
 侧栏开关置于 Workbench 根层，避免被侧栏的 inert 或内容区 overflow 裁切，按展开状态同步移动到侧栏内侧或内容区左上角；移动端关闭入口保留在焦点约束内。用户菜单通过公共 MenuSurface 的 side / align 与实时锚点边界定位，依据最终内容尺寸计算，不按固定宽度估计弹层位置。
+
+## 服务包发行边界
+
+`@folio/sdk` 对外只导出启动 API、服务实例类型与客户端，不导出 Express、Y.Doc 或内部房间存储。host 默认 0.0.0.0 允许局域网访问，port 默认固定 3001，dataDir 默认宿主工作目录下的 collab-data；独立应用在入口显式覆盖原有默认值。一个数据目录只由一个服务实例写入。
+
+服务包 build 依赖 Web 生产构建，将静态资源复制到包内 web/；服务源码不导入 UI。内部 core / client 与 SDK 在打包时合并，发布依赖不含私有 workspace 包。安装产物只包含编译代码、类型、编辑页面和许可。verify:package 在仓库外安装真实 tarball，检查 ESM / CommonJS、CLI、HTTP、WebSocket 与持久化；该检查独立于普通测试，需要 pnpm 缓存或 registry 访问。Electron 的真实安装包需由宿主另行验证。

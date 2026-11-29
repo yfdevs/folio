@@ -3,10 +3,10 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { serveStatic } from "../apps/server/src/http/static";
+import { serveStatic } from "../packages/sdk/src/http/static";
 
 test("initial HTML selects the resource favicon and PNG assets have the correct content type", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "folio-icons-"));
+  const directory = await mkdtemp(join(tmpdir(), "collab-icons-"));
   const dist = join(directory, "apps/web/dist");
   await mkdir(dist, { recursive: true });
   await writeFile(
@@ -22,6 +22,13 @@ test("initial HTML selects the resource favicon and PNG assets have the correct 
   try {
     for (const [query, icon] of [
       ["?tool=doc", "favicon-doc.png"],
+      ["docs/example", "favicon-doc.png"],
+      ["sheets/example", "favicon-sheet.png"],
+      ["folders/example", "favicon.png"],
+      ["favorites", "favicon.png"],
+      ["trash", "favicon.png"],
+      ["recent", "favicon.png"],
+      ["", "favicon.png"],
       ["?room=sheet", "favicon-sheet.png"],
       ["?view=home&tool=doc", "favicon.png"],
     ]) {

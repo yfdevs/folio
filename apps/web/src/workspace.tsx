@@ -1,14 +1,11 @@
-import { registerResource, loadResourceAccess, manageResource } from "./resource-management";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createDriveClient } from "@folio/client";
+import type { DriveItem, DriveKind } from "@folio/core";
 import {
   Workbench,
-  readLibrary,
-  libraryKey,
-  recordResource,
+  DriveBrowser,
+  driveHref,
   resourceKey,
-  resourceHref,
-  type ResourceAccessStatus,
-  type ResourceKind,
   type WorkbenchResource,
 } from "@folio/ui/workbench";
 import { SheetPage } from "@folio/ui";
@@ -16,9 +13,16 @@ import { ViewState } from "@folio/components/view-state";
 import { ConfirmDialogHost, askText, ask } from "@folio/components/confirm-dialog";
 import { normalizeGuestName } from "./guest-identity";
 import type { WorkspaceSession } from "./workspace-session";
-
 const DocPage = lazy(() => import("@folio/ui/doc").then((module) => ({ default: module.DocPage })));
-
+const ownerStorageKey = (userId: number) => `folio-resource-owner-keys-v1:${userId}`;
+function ownerKeys(userId: number): Record<string, string> {
+  try {
+    const value = JSON.parse(localStorage.getItem(ownerStorageKey(userId)) || "{}");
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
 async function requestName(session: WorkspaceSession, initial = session.name) {
   const entered = await askText(
     "设置你的显示名称",
@@ -32,227 +36,314 @@ async function requestName(session: WorkspaceSession, initial = session.name) {
   }
   return session.name;
 }
-
 export function Workspace({ session }: { session: WorkspaceSession }) {
-  const [displayName, setDisplayName] = useState(session.name);
-  const [ready, setReady] = useState(Boolean(session.savedName));
+  const [displayName, setDisplayName] = useState(session.name),
+    [ready, setReady] = useState(!!session.savedName);
+  const [items, setItems] = useState<DriveItem[]>([]),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState("");
+  const [active, setActive] = useState<DriveItem | null>(null),
+    [openingError, setOpeningError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const changing = useRef(false),
+    request = useRef(0),
+    mounted = useRef(true),
+    renameTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const keys = useMemo(() => ownerKeys(session.userId), [session.userId]);
+  const drive = useMemo(
+    () =>
+      createDriveClient({
+        baseUrl: location.origin,
+        userId: session.userId,
+        name: displayName,
+        ownerKeys: keys,
+      }),
+    [session.userId, displayName, keys],
+  );
+  const refresh = useCallback(async () => {
+    Object.assign(keys, ownerKeys(session.userId));
+    const version = ++request.current;
+    try {
+      const collected: DriveItem[] = [];
+      for (let offset = 0; ;) {
+        const page = await drive.list({
+          recursive: true,
+          includeTrashed: true,
+          offset,
+          limit: 1000,
+        });
+        collected.push(...page.items);
+        offset += page.items.length;
+        if (offset >= page.total || !page.items.length) break;
+        if (version !== request.current || !mounted.current) return;
+      }
+      if (version === request.current && mounted.current) {
+        setItems([...new Map(collected.map((item) => [item.id, item])).values()]);
+        setError("");
+      }
+    } catch (cause) {
+      if (version === request.current && mounted.current)
+        setError(cause instanceof Error ? cause.message : "共享空间加载失败");
+    } finally {
+      if (version === request.current && mounted.current) setLoading(false);
+    }
+  }, [drive]);
   useEffect(() => {
-    if (!session.savedName) {
-      void requestName(session, "").then((next) => {
-        setDisplayName(next);
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      request.current++;
+      clearTimeout(renameTimer.current);
+    };
+  }, []);
+  useEffect(() => {
+    if (!session.savedName)
+      void requestName(session, "").then((name) => {
+        setDisplayName(name);
         setReady(true);
       });
-    }
   }, [session]);
-  const [items, setItems] = useState(() => readLibrary(localStorage, session.userId));
-  const [resourceAccess, setResourceAccess] = useState<Record<string, ResourceAccessStatus>>({});
-  const [resourceError, setResourceError] = useState("");
-  const creating = useRef(false);
   useEffect(() => {
-    let controller: AbortController | undefined;
-    const sync = () => {
-      controller?.abort();
-      controller = new AbortController();
-      void loadResourceAccess(session.userId, items, controller.signal)
-        .then(setResourceAccess)
-        .catch(() => {});
-    };
-    sync();
+    if (!ready) return;
+    void refresh();
+    const sync = () => void refresh();
+    const interval = setInterval(sync, 5000);
     window.addEventListener("focus", sync);
+    window.addEventListener("storage", sync);
     window.addEventListener("folio-resource-status", sync);
     return () => {
-      controller?.abort();
+      clearInterval(interval);
       window.removeEventListener("focus", sync);
+      window.removeEventListener("storage", sync);
       window.removeEventListener("folio-resource-status", sync);
     };
-  }, [items, session.userId]);
-  const params = new URLSearchParams(location.search);
-  const home = params.get("view") === "home";
-  const kind: ResourceKind =
-    params.get("tool") === "doc" || location.hash.startsWith("#/d/") ? "doc" : "sheet";
+  }, [ready, refresh]);
   useEffect(() => {
-    const previous = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    const icon = document.createElement("link");
+    if (session.home || !ready) return;
+    let live = true;
+    const resolve = async () => {
+      try {
+        let item: DriveItem;
+        if (session.legacy) {
+          const response = await fetch(
+            `/api/drive/resolve?kind=${session.kind}&id=${encodeURIComponent(session.room)}`,
+          );
+          const value = await response.json();
+          if (!response.ok) throw new Error(value.message || "文档不存在");
+          item = value.item;
+        } else item = await drive.get(session.room);
+        if (item.kind !== session.kind) throw new Error("文档类型不匹配");
+        if (!live) return;
+        setActive(item);
+        history.replaceState(null, "", driveHref(item) + location.search);
+        void drive
+          .recordVisit(item.id)
+          .then(() => refresh())
+          .catch(() => {});
+      } catch (cause) {
+        if (live) setOpeningError(cause instanceof Error ? cause.message : "无法打开文档");
+      }
+    };
+    void resolve();
+    return () => {
+      live = false;
+    };
+  }, [drive, session.room, session.kind, session.home, session.legacy, ready, refresh]);
+  useEffect(() => {
+    if (session.home) document.title = "共享空间 · Folio";
+    const icon =
+      document.querySelector<HTMLLinkElement>('link[rel="icon"]') || document.createElement("link");
     icon.rel = "icon";
     icon.type = "image/png";
-    icon.href = home ? "/favicon.png" : `/favicon-${kind}.png`;
-    if (previous) previous.replaceWith(icon);
-    else document.head.append(icon);
-  }, [home, kind]);
-  const save = useCallback(
-    (next: WorkbenchResource[]) => {
-      setItems(next);
-      try {
-        localStorage.setItem(libraryKey(session.userId), JSON.stringify(next));
-      } catch {
-        /* Keep navigation available for this session. */
-      }
-    },
-    [session.userId],
-  );
-  const titleChanged = useCallback(
-    (title: string) => {
-      save(recordResource(readLibrary(localStorage, session.userId), session.room, kind, title));
-    },
-    [session.userId, session.room, kind, save],
-  );
-  useEffect(() => {
-    if (home) document.title = "工作台 · Folio";
-    // Bring the previous document-only list into the common resource library once.
-    let next = readLibrary(localStorage, session.userId);
+    icon.href = session.home ? "/favicon.png" : `/favicon-${session.kind}.png`;
+    if (!icon.isConnected) document.head.append(icon);
+  }, [session.home, session.kind]);
+  const execute = async (operation: () => Promise<unknown>) => {
+    if (changing.current) return false;
+    changing.current = true;
+    setBusy(true);
+    setError("");
     try {
-      const old: unknown = JSON.parse(localStorage.getItem("folio-recent-documents-v1") || "[]");
-      if (Array.isArray(old))
-        for (const item of old) {
-          if (
-            item &&
-            /^[\w-]{1,64}$/.test(item.room) &&
-            typeof item.title === "string" &&
-            !next.some((resource) => resource.room === item.room && resource.kind === "doc")
-          )
-            next = recordResource(
-              next,
-              item.room,
-              "doc",
-              item.title,
-              false,
-              Number.isFinite(item.at) ? item.at : Date.now(),
-            );
-        }
-    } catch {
-      /* Ignore malformed optional recents. */
-    }
-    if (!home)
-      next = recordResource(
-        next,
-        session.room,
-        kind,
-        next.find((item) => item.room === session.room && item.kind === kind)?.title ||
-          (kind === "doc" ? "未命名文档" : "未命名表格"),
-        true,
-      );
-    save(next);
-    const sync = () => setItems(readLibrary(localStorage, session.userId));
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, [session.room, session.userId, home, kind, save]);
-  const goHome = () => {
-    location.href = `?room=${encodeURIComponent(session.room)}&view=home`;
-  };
-  const create = async (type: ResourceKind) => {
-    if (creating.current) return;
-    creating.current = true;
-    setResourceError("");
-    try {
-      const room = crypto.randomUUID();
-      await registerResource(session.userId, room, type);
-      save(
-        recordResource(
-          readLibrary(localStorage, session.userId),
-          room,
-          type,
-          type === "doc" ? "未命名文档" : "未命名表格",
-          true,
-        ),
-      );
-      location.href = resourceHref(room, type);
-    } catch (error) {
-      setResourceError(error instanceof Error ? error.message : "创建失败，请重试");
+      await operation();
+      await refresh();
+      return true;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "操作失败，请重试");
+      return false;
     } finally {
-      creating.current = false;
+      changing.current = false;
+      setBusy(false);
     }
   };
-  const trash = async (item: WorkbenchResource) => {
+  const create = async (kind: DriveKind) => {
+    const name = await askText(
+      kind === "folder" ? "新建文件夹" : kind === "doc" ? "新建文档" : "新建表格",
+      "给它起一个便于查找的名称",
+      kind === "folder" ? "未命名文件夹" : kind === "doc" ? "未命名文档" : "未命名表格",
+    );
+    if (!name?.trim()) return;
+    await execute(async () => {
+      const item = await drive.create({ kind, name: name.trim(), parentId: session.folderId });
+      try {
+        localStorage.setItem(ownerStorageKey(session.userId), JSON.stringify(keys));
+      } catch {
+        /* This tab retains its capability. */
+      }
+      location.href = driveHref(item);
+    });
+  };
+  const initialCreate = useRef(false);
+  useEffect(() => {
+    if (ready && session.createKind && !initialCreate.current) {
+      initialCreate.current = true;
+      void create(session.createKind);
+    }
+  }, [ready, session.createKind]);
+  const rename = async (item: DriveItem) => {
+    const name = await askText("重命名", "输入新的名称", item.name);
+    if (!name?.trim() || name.trim() === item.name) return;
+    await execute(() => drive.rename(item.id, name.trim(), item.revision));
+  };
+  const trash = async (item: DriveItem) => {
     if (
       !(await ask(
-        `将「${item.title}」移至回收站？`,
-        "所有协作者将无法继续访问，只有所有者可以恢复。",
+        `将「${item.name}」移至回收站？`,
+        item.kind === "folder"
+          ? "文件夹与其中的内容将一起移入回收站，可恢复到原位置。"
+          : "所有协作者将暂时无法访问，所有者可以恢复。",
       ))
     )
       return;
-    try {
-      const result = await manageResource(session.userId, item, "trash");
-      setResourceAccess((previous) => ({ ...previous, [resourceKey(item)]: result }));
-      if (!home && resourceKey(item) === `${kind}:${session.room}`) goHome();
-    } catch (error) {
-      setResourceError(error instanceof Error ? error.message : "删除失败");
-    }
+    await execute(async () => {
+      await drive.trash(item.id);
+      if (active?.id === item.id) location.href = "/";
+    });
   };
-  const restore = async (item: WorkbenchResource) => {
-    try {
-      const result = await manageResource(session.userId, item, "restore");
-      setResourceAccess((previous) => ({ ...previous, [resourceKey(item)]: result }));
-    } catch (error) {
-      setResourceError(error instanceof Error ? error.message : "恢复失败");
-    }
+  const files: WorkbenchResource[] = items
+    .filter((item): item is DriveItem & { kind: "doc" | "sheet" } => item.kind !== "folder")
+    .map((item) => ({
+      room: item.id,
+      kind: item.kind,
+      title: item.name,
+      openedAt: Date.parse(item.lastOpenedAt || item.updatedAt),
+      updatedAt: Date.parse(item.updatedAt),
+      starred: item.starred,
+    }))
+    .sort((a, b) => b.openedAt - a.openedAt);
+  const access = Object.fromEntries(
+    items.map((item) => [
+      `${item.kind}:${item.id}`,
+      { managed: true, canManage: item.canManage, deletedAt: item.deletedAt },
+    ]),
+  );
+  const fromResource = (item: WorkbenchResource) => items.find((entry) => entry.id === item.room);
+  const editName = () => void requestName(session).then(setDisplayName);
+  const titleChanged = () => {
+    clearTimeout(renameTimer.current);
+    renameTimer.current = setTimeout(() => void refresh(), 500);
   };
-  const editName = () => {
-    void requestName(session).then(setDisplayName);
-  };
+  const openContent = openingError ? (
+    <ViewState
+      layout="page"
+      variant="error"
+      title={openingError}
+      action={
+        <a href="/" className="text-sm text-ui-accent">
+          返回共享空间
+        </a>
+      }
+    />
+  ) : !active ? (
+    <ViewState layout="page" variant="loading" title="正在打开文档…" />
+  ) : session.kind === "doc" ? (
+    <Suspense fallback={<ViewState layout="page" variant="loading" title="正在打开文档…" />}>
+      <DocPage
+        room={session.room}
+        me={{ ...session.me, user: { ...session.me.user, name: displayName } }}
+        onEditName={editName}
+        onOpenWorkspace={() => {
+          location.href = "/";
+        }}
+        onTitleChange={titleChanged}
+      />
+    </Suspense>
+  ) : (
+    <SheetPage
+      sheetId={session.nodeId}
+      me={{ ...session.me, user: { ...session.me.user, name: displayName } }}
+      onEditName={editName}
+      onOpenWorkspace={() => {
+        location.href = "/";
+      }}
+      onTitleChange={titleChanged}
+      canManageResource={items.find((item) => item.id === active.id)?.canManage}
+      onTrashResource={() => void trash(active)}
+    />
+  );
   return (
     <>
       {ready && (
         <Workbench
-          items={items}
-          active={`${kind}:${session.room}`}
-          home={home}
+          items={files}
+          active={active ? `${active.kind}:${active.id}` : ""}
+          home={session.home}
           name={displayName}
           userId={session.userId}
-          onHome={goHome}
-          onCreate={create}
-          resourceAccess={resourceAccess}
-          onTrash={trash}
-          onRestore={restore}
-          onEditName={editName}
-          onStar={(key) => {
-            save(
-              readLibrary(localStorage, session.userId).map((item) =>
-                resourceKey(item) === key ? { ...item, starred: !item.starred } : item,
-              ),
-            );
+          initialView={session.homeView === "recent" ? "all" : session.homeView}
+          counts={{
+            starred: items.filter((item) => item.starred && !item.deletedAt).length,
+            trashed: items.filter((item) => item.deletedAt && item.canManage).length,
           }}
-        >
-          {kind === "doc" ? (
-            <Suspense
-              fallback={<ViewState layout="page" variant="loading" title="正在打开文档…" />}
-            >
-              <DocPage
-                room={session.room}
-                me={{ ...session.me, user: { ...session.me.user, name: displayName } }}
-                onEditName={editName}
-                onOpenWorkspace={goHome}
-                onTitleChange={titleChanged}
-              />
-            </Suspense>
-          ) : (
-            <SheetPage
-              sheetId={session.nodeId}
-              me={{ ...session.me, user: { ...session.me.user, name: displayName } }}
-              onEditName={editName}
-              onOpenWorkspace={goHome}
-              onTitleChange={titleChanged}
-              canManageResource={resourceAccess[`${kind}:${session.room}`]?.canManage}
-              onTrashResource={() => {
-                const item = items.find(
-                  (value) => resourceKey(value) === `${kind}:${session.room}`,
-                );
-                if (item) void trash(item);
-              }}
+          onHome={(view) => {
+            location.href = view === "starred" ? "/favorites" : view === "trash" ? "/trash" : "/";
+          }}
+          onCreate={(kind) => void create(kind)}
+          resourceAccess={access}
+          onEditName={editName}
+          onTrash={(resource) => {
+            const item = fromResource(resource);
+            if (item) void trash(item);
+          }}
+          onRestore={(resource) => {
+            const item = fromResource(resource);
+            if (item) void execute(() => drive.restore(item.id));
+          }}
+          onStar={(key) => {
+            const resource = files.find((item) => resourceKey(item) === key);
+            const item = resource && fromResource(resource);
+            if (item) void execute(() => drive.setStarred(item.id, !item.starred));
+          }}
+          renderHome={(state) => (
+            <DriveBrowser
+              items={items}
+              folderId={session.folderId}
+              state={state}
+              recent={session.homeView === "recent"}
+              loading={loading}
+              error={error}
+              busy={busy}
+              onRetry={() => void refresh()}
+              onCreate={(kind) => void create(kind)}
+              onRename={(item) => void rename(item)}
+              onMove={(item, parentId) =>
+                execute(() => drive.move(item.id, parentId, item.revision))
+              }
+              onStar={(item) => void execute(() => drive.setStarred(item.id, !item.starred))}
+              onTrash={(item) => void trash(item)}
+              onRestore={(item) => void execute(() => drive.restore(item.id))}
             />
           )}
+        >
+          {openContent}
         </Workbench>
       )}
-      {resourceError && (
+      {!session.home && error && (
         <div
           role="alert"
-          className="fixed bottom-4 left-1/2 z-[150] flex max-w-[90vw] -translate-x-1/2 items-center gap-3 rounded-lg border border-ui-border bg-ui-panel px-4 py-3 text-xs text-ui-danger shadow-lg"
+          className="fixed bottom-4 left-1/2 z-[150] max-w-[90vw] -translate-x-1/2 rounded-lg border border-ui-border bg-ui-panel px-4 py-3 text-xs text-ui-danger shadow-lg"
         >
-          <span>{resourceError}</span>
-          <button
-            type="button"
-            onClick={() => setResourceError("")}
-            className="shrink-0 text-ui-muted"
-          >
+          {error}
+          <button className="ml-3" onClick={() => setError("")}>
             关闭
           </button>
         </div>

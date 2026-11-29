@@ -1,4 +1,4 @@
-import { textReplacement } from "@folio/core";
+import { createId, textReplacement } from "@folio/core";
 import type { Editor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -118,7 +118,7 @@ export function addTopic(
         ? (selected.order + next.order) / 2
         : selected.order + 1
       : Math.max(-1, ...siblings.map((topic) => topic.order)) + 1;
-  const id = crypto.randomUUID();
+  const id = createId();
   const transaction = editor.state.tr;
   const parentNode = topicPositions(live.node, live.pos).find((topic) => topic.id === parent);
   if (parentNode?.node.attrs.collapsed)

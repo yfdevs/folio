@@ -1,5 +1,5 @@
 import type { ErrorRequestHandler } from "express";
-import { json } from "../http/workspace";
+import { BridgeError, json } from "../http/workspace";
 
 /** Final transport boundary; business errors are serialized by the API adapter. */
 export const handleHttpError: ErrorRequestHandler = (error: unknown, _req, res, next) => {
@@ -8,6 +8,10 @@ export const handleHttpError: ErrorRequestHandler = (error: unknown, _req, res, 
     return;
   }
   const invalidUrl = error instanceof URIError;
+  if (error instanceof BridgeError) {
+    json(res, { error: error.code, message: error.message }, error.status);
+    return;
+  }
   json(
     res,
     {

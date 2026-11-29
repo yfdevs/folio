@@ -1,0 +1,51 @@
+{
+  "name": "@folio/sdk",
+  "version": "0.1.0",
+  "description": "Embeddable Folio collaboration service with a bundled editor and data client",
+  "license": "SEE LICENSE IN LICENSE",
+  "bin": {
+    "collab-service": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "web",
+    "LICENSE",
+    "THIRD_PARTY_LICENSE.txt"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "vp exec tsc --noEmit -p tsconfig.json",
+    "prepack": "vp run build"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "ws": "^8.18.0",
+    "yjs": "^13.6.0"
+  },
+  "devDependencies": {
+    "@folio/client": "workspace:*",
+    "@folio/core": "workspace:*",
+    "@types/express": "^5.0.6",
+    "@types/ws": "^8.5.0",
+    "@zseven-w/sheet-sdk": "0.2.0",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

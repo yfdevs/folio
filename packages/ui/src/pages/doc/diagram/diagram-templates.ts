@@ -1,3 +1,4 @@
+import { createId } from "@folio/core";
 import {
   createDiagram,
   DIAGRAM_COLORS,
@@ -97,7 +98,7 @@ export function parseDiagramOutline(
     const prior =
       matched[index] ?? (positional && !used.has(positional.id) ? positional : undefined);
     if (prior) used.add(prior.id);
-    const id = prior?.id ?? crypto.randomUUID();
+    const id = prior?.id ?? createId();
     const topic = {
       ...seed,
       ...prior,

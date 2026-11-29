@@ -70,6 +70,33 @@ function isUi(path: string, specifier: string) {
   );
 }
 
+test("technical identifiers and source paths stay independent of the product package name", () => {
+  const packageName = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")).name;
+  const branded = new RegExp(packageName, "i");
+  const violations: string[] = [];
+  for (const directory of [
+    "apps/server/src",
+    "apps/web/src",
+    "packages/client/src",
+    "packages/sdk/src",
+    "packages/core/src",
+    "packages/components/src",
+    "packages/ui/src",
+  ]) {
+    for (const path of sources(resolve(root, directory))) {
+      const name = relative(root, path);
+      if (branded.test(name)) violations.push(name);
+      const visit = (node: ts.Node) => {
+        if (ts.isIdentifier(node) && branded.test(node.text))
+          violations.push(`${name}: ${node.text}`);
+        ts.forEachChild(node, visit);
+      };
+      visit(parse(path));
+    }
+  }
+  expect(violations).toEqual([]);
+});
+
 test("core has no UI, web, or React dependencies", () => {
   const violations: string[] = [];
   for (const path of sources(resolve(root, "packages/core/src"))) {
@@ -103,14 +130,14 @@ test("core has no UI, web, or React dependencies", () => {
   expect(violations).toEqual([]);
 });
 
-test("server has no UI dependencies", () => {
+test.each(["apps/server", "packages/sdk"])("%s has no UI dependencies", (directory) => {
   const violations: string[] = [];
-  for (const path of sources(resolve(root, "apps/server/src"))) {
+  for (const path of sources(resolve(root, directory, "src"))) {
     for (const { specifier } of dependencies(parse(path))) {
       if (isUi(path, specifier)) violations.push(`${relative(root, path)}: ${specifier}`);
     }
   }
-  const manifest = JSON.parse(readFileSync(resolve(root, "apps/server/package.json"), "utf8"));
+  const manifest = JSON.parse(readFileSync(resolve(root, directory, "package.json"), "utf8"));
   for (const section of [
     "dependencies",
     "devDependencies",

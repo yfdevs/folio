@@ -1,3 +1,4 @@
+import { createId } from "@folio/core";
 import {
   diagramBounds,
   diagramOutline,
@@ -29,7 +30,7 @@ export function extractDiagramHtml(html: string) {
       try {
         const data = normalizeDiagram(JSON.parse(decodeAttribute(encoded)));
         if (!data) return source;
-        const key = `FOLIO_DIAGRAM_${crypto.randomUUID()}_BLOCK`;
+        const key = `FOLIO_DIAGRAM_${createId()}_BLOCK`;
         diagrams.set(key, data);
         return `<p>${key}</p>`;
       } catch {

@@ -37,9 +37,12 @@ function rectOverlaps(a: SheetMerge, b: SheetMerge) {
 export function createWorkspaceApi(
   getRoom: (id: string) => Room,
   assertAccessible: (room: string) => void = () => {},
+  resolveId: (id: string) => string = (id) => id,
 ) {
-  const { send, install, collaborators, close, disconnect } =
-    createWorkspacePresence(assertAccessible);
+  const { send, install, collaborators, close, disconnect } = createWorkspacePresence(
+    assertAccessible,
+    resolveId,
+  );
   function save(roomId: string, room: Room, snapshot: SheetSnapshot) {
     snapshot.workbookRevision++;
     snapshot.updatedAt = now();
@@ -52,27 +55,29 @@ export function createWorkspaceApi(
       let path = url.pathname,
         method = req.method || "GET";
       const publicRoom = path.match(/^\/api\/v1\/rooms\/([\w-]{1,64})(?:\/|$)/)?.[1];
-      const roomId = String(
-        publicRoom || req.headers["x-tongge-room"] || url.searchParams.get("room") || "",
+      const roomId = resolveId(
+        String(publicRoom || req.headers["x-tongge-room"] || url.searchParams.get("room") || ""),
       );
       if (!validRoom(roomId)) throw new BridgeError(400, "invalid_room", "房间链接无效");
       assertAccessible(roomId);
       const room = getRoom(roomId),
         nodeId =
-          (publicRoom
-            ? workspaceNodeId(publicRoom)
+          (publicRoom ||
+          resolveId(String(req.headers["x-tongge-room"] || "")) !==
+            String(req.headers["x-tongge-room"] || "")
+            ? workspaceNodeId(roomId)
             : Number(path.match(/\/api\/(?:sheets|docs)\/(\d+)/)?.[1])) ||
           room.doc.getMap<SheetSnapshot>("native").get("snapshot")?.nodeId ||
           1;
       const userId =
         Number(
-          req.headers["x-folio-user-id"] ??
+          req.headers["x-user-id"] ??
             req.headers["x-misu-user-id"] ??
             req.headers["x-jiange-user-id"],
         ) || 1;
       const actorName = decodeURIComponent(
         String(
-          req.headers["x-folio-name"] ??
+          req.headers["x-user-name"] ??
             req.headers["x-misu-name"] ??
             req.headers["x-tongge-name"] ??
             "访客",
@@ -582,5 +587,12 @@ export function createWorkspaceApi(
       json(res, { error: err.code, message: err.message, ...err.details }, err.status);
     }
   }
-  return { handle, install, close, disconnect };
+  function rename(id: string, title: string) {
+    const roomId = resolveId(id),
+      room = getRoom(roomId);
+    const snapshot = loadWorkbookSnapshot(room, workspaceNodeId(roomId));
+    snapshot.title = title;
+    save(roomId, room, snapshot);
+  }
+  return { handle, install, close, disconnect, rename };
 }

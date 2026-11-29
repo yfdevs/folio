@@ -25,9 +25,10 @@ export function installSyncConnections(
   wss: WebSocketServer,
   { rooms, getRoom }: RoomStore,
   assertAccessible: (room: string) => void = () => {},
+  resolveId: (id: string) => string = (id) => id,
 ) {
   wss.on("connection", (ws, req) => {
-    const id = new URL(req.url!, "http://localhost").searchParams.get("room") || "";
+    const id = resolveId(new URL(req.url!, "http://localhost").searchParams.get("room") || "");
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id) || (rooms.size >= 100 && !rooms.has(id))) {
       ws.close(1008, "Invalid room or server full");
       return;

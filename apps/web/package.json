@@ -9,6 +9,7 @@
     "typecheck": "vp exec tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@folio/client": "workspace:*",
     "@folio/components": "workspace:*",
     "@folio/core": "workspace:*",
     "@folio/ui": "workspace:*",

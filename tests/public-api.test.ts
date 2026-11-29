@@ -1,12 +1,12 @@
-import { createApp } from "../apps/server/src/app";
+import { createApp } from "../packages/sdk/src/app";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import * as Y from "yjs";
-import { createWorkspaceApi } from "../apps/server/src/workspace/api";
-import { createClient, ClientApiError } from "../packages/client/src/index";
+import { createWorkspaceApi } from "../packages/sdk/src/workspace/api";
+import { createClient, ApiError } from "../packages/client/src/index";
 import type { SheetSnapshot } from "@folio/ui/types";
 
 test("public v1: ranges, records, partial conflicts, receipts, versions and room isolation", async () => {
@@ -64,26 +64,26 @@ test("public v1: ranges, records, partial conflicts, receipts, versions and room
     assert.equal((await api.readValues(id, "C2")).values[0][0], "=SUM(B2:B5)");
     await assert.rejects(
       api.writeValues(id, "A2", [["wrong"]], { expectedWorksheetRevision: 1 }),
-      (error) => error instanceof ClientApiError && error.status === 409,
+      (error) => error instanceof ApiError && error.status === 409,
     );
     await assert.rejects(
       api.writeCells(id, [{ address: "ZZ99999", raw: 1 }]),
-      (error) => error instanceof ClientApiError && error.status === 400,
+      (error) => error instanceof ApiError && error.status === 400,
     );
     await assert.rejects(
       api.writeValues(id, "A1", [[1, 2], [3]]),
-      (error) => error instanceof ClientApiError && error.status === 400,
+      (error) => error instanceof ApiError && error.status === 400,
     );
     await assert.rejects(
       api.appendRecords(id, [{ 不存在: "x" }]),
-      (error) => error instanceof ClientApiError && error.status === 400,
+      (error) => error instanceof ApiError && error.status === 400,
     );
     const saved = await api.createVersion("接口快照");
-    await api.clearRange(id, "A2:C5");
+    await api.clearValues(id, "A2:C5");
     assert.equal((await api.listRecords(id)).total, 0);
     await api.restoreVersion(saved.version.id);
     assert.equal((await api.listRecords(id)).total, 4);
-    await api.deleteRecords(id, [3]);
+    await api.clearRecords(id, [3]);
     assert.equal((await api.listRecords(id)).total, 3);
     assert.equal(
       (await api.readValues(id, "A3:B3")).values[0].every((value) => value === ""),
@@ -100,7 +100,7 @@ test("public v1: ranges, records, partial conflicts, receipts, versions and room
     const otherSheets = (await api.getWorkbook()).sheets.filter((sheet) => sheet.id !== id);
     await assert.rejects(
       api.resetWorksheet(id, { expectedRevision: 0 }),
-      (error) => error instanceof ClientApiError && error.status === 409,
+      (error) => error instanceof ApiError && error.status === 409,
     );
     await api.resetWorksheet(id, {
       expectedRevision: beforeReset.worksheet.revision,
@@ -194,7 +194,7 @@ test("public v1: ranges, records, partial conflicts, receipts, versions and room
       createdAt: "2026-11-28",
       updatedAt: "2026-11-28",
     });
-    const inserted = await api.updateAxes(id, {
+    const inserted = await api.updateStructure(id, {
       op: "insert_row",
       index: 4,
       count: 1,
@@ -202,7 +202,7 @@ test("public v1: ranges, records, partial conflicts, receipts, versions and room
     });
     assert.equal((await api.readCells(id, "A6")).cells[0].raw, "测试行");
     assert.equal((await api.readCells(referenceSheet.id, "C20")).cells[0].raw, "='订单归档'!$B$6");
-    const removed = await api.updateAxes(id, {
+    const removed = await api.updateStructure(id, {
       op: "delete_col",
       index: 1,
       count: 1,
@@ -223,7 +223,7 @@ test("public v1: ranges, records, partial conflicts, receipts, versions and room
     assert.equal((await api.readCells(referenceSheet.id, "C20")).cells[0].raw, "='订单归档'!$B$6");
     assert.equal(doc.getMap("native-comments").has("42"), true);
     const restoredSheet = (await api.getWorksheet(id)).worksheet;
-    await api.updateAxes(id, {
+    await api.updateStructure(id, {
       op: "delete_row",
       index: 0,
       count: 1,

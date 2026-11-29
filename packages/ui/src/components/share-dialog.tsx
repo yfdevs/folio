@@ -401,7 +401,7 @@ export function ShareDialog({
   };
   const verified = !info.isFetching && !info.isError && !busy;
   const url =
-    verifiedShareUrl(info.data, location.origin, verified) ||
+    verifiedShareUrl(info.data, location.origin, verified, location.pathname) ||
     verifiedDirectShareUrl(info.data, meta, location.origin, location.pathname, verified);
   const linkDescription =
     linkRole === "none"

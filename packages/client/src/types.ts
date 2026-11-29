@@ -63,14 +63,12 @@ export interface RecordsResult {
   workbookRevision: number;
 }
 
-export interface ClientOptions {
+export interface ConnectionOptions {
   baseUrl: string;
-  room: string;
   userId?: number;
   name?: string;
   timeoutMs?: number;
   fetch?: typeof globalThis.fetch;
 }
-
-/** @deprecated Use ClientOptions. Kept for existing external consumers. */
-export type FolioClientOptions = ClientOptions;
+export type ClientOptions = ConnectionOptions &
+  ({ documentId: string; room?: never } | { room: string; documentId?: never });

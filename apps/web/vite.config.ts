@@ -1,7 +1,15 @@
 import { defineConfig, lazyPlugins } from "vite-plus";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { fileURLToPath } from "node:url";
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@folio/client": fileURLToPath(
+        new URL("../../packages/client/src/index.ts", import.meta.url),
+      ),
+    },
+  },
   plugins: lazyPlugins(() => [
     react(),
     tailwindcss(),
@@ -11,9 +19,18 @@ export default defineConfig({
         order: "pre",
         handler(html, context) {
           if (!context.originalUrl) return html;
-          const params = new URL(context.originalUrl, "http://localhost").searchParams;
-          const kind =
-            params.get("view") === "home" ? "home" : params.get("tool") === "doc" ? "doc" : "sheet";
+          const url = new URL(context.originalUrl, "http://localhost");
+          const kind = url.pathname.startsWith("/docs/")
+            ? "doc"
+            : url.pathname.startsWith("/sheets/")
+              ? "sheet"
+              : url.searchParams.get("view") === "home"
+                ? "home"
+                : url.searchParams.get("tool") === "doc"
+                  ? "doc"
+                  : url.searchParams.has("room")
+                    ? "sheet"
+                    : "home";
           return html.replace(
             'href="/favicon.png"',
             `href="${kind === "home" ? "/favicon.png" : `/favicon-${kind}.png`}"`,

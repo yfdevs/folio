@@ -1,3 +1,4 @@
+import { createId } from "@folio/core";
 import { layoutMindTopics, type MindTopic } from "@zseven-w/whiteboard-sdk";
 
 export type DiagramKind = "mindmap" | "flowchart";
@@ -110,9 +111,9 @@ export function normalizeDiagram(value: unknown): DiagramData | null {
 }
 
 export function createDiagram(kind: DiagramKind): DiagramData {
-  const root = crypto.randomUUID();
+  const root = createId();
   const topic = (text: string, parent: string | null, order: number): DiagramTopic => ({
-    id: parent === null ? root : crypto.randomUUID(),
+    id: parent === null ? root : createId(),
     parent,
     order,
     text,

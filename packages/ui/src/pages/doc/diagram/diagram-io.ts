@@ -1,3 +1,4 @@
+import { createId } from "@folio/core";
 import { exportMindMapToXmindAsync, parseXmindToMindMap } from "@zseven-w/whiteboard-sdk";
 import {
   createDiagram,
@@ -32,7 +33,7 @@ export async function importDiagramXmind(bytes: Uint8Array, title: string) {
   if (bytes.byteLength > 8 * 1024 * 1024) throw new Error("XMind 文件不能超过 8 MB");
   const imported = await parseXmindToMindMap(bytes);
   const roots = imported.mind.filter((topic) => topic.parent === null),
-    rootId = roots.length > 1 ? crypto.randomUUID() : roots[0]?.id;
+    rootId = roots.length > 1 ? createId() : roots[0]?.id;
   const topics: DiagramTopic[] = imported.mind.map((topic, index) => ({
     id: topic.id,
     parent: roots.length > 1 && topic.parent === null ? rootId : topic.parent,

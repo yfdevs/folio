@@ -20,6 +20,8 @@ import {
   type WorkbenchResource,
 } from "./workbench-library";
 export * from "./workbench-library";
+export { DriveBrowser, driveHref } from "./drive-browser";
+export type { DriveHomeView } from "./drive-browser";
 import "./workbench.css";
 
 function SidebarGlyph({ expanded }: { expanded: boolean }) {
@@ -44,13 +46,16 @@ export function Workbench({
   resourceAccess = {},
   onTrash,
   onRestore,
+  renderHome,
+  initialView = "all",
+  counts,
 }: {
   items: WorkbenchResource[];
   active: string;
   home: boolean;
   name: string;
   userId: number;
-  onHome: () => void;
+  onHome: (view?: "all" | "starred" | "trash") => void;
   onCreate: (kind: ResourceKind) => void;
   onStar: (key: string) => void;
   onEditName: () => void;
@@ -58,15 +63,18 @@ export function Workbench({
   resourceAccess?: Record<string, ResourceAccessStatus>;
   onTrash?: (resource: WorkbenchResource) => void;
   onRestore?: (resource: WorkbenchResource) => void;
+  renderHome?: (state: import("./drive-browser").DriveHomeView) => ReactNode;
+  initialView?: "all" | "starred" | "trash";
+  counts?: { starred: number; trashed: number };
 }) {
   const reduced = useReducedMotion();
   const navigationId = useId();
   const [open, setOpen] = useState(false),
     [collapsed, setCollapsed] = useState(false);
-  const [trashView, setTrashView] = useState(false);
+  const [trashView, setTrashView] = useState(initialView === "trash");
   const [query, setQuery] = useState(""),
     [filter, setFilter] = useState<ResourceKind | "all">("all"),
-    [starred, setStarred] = useState(false);
+    [starred, setStarred] = useState(initialView === "starred");
   const input = useRef<HTMLInputElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -204,6 +212,10 @@ export function Workbench({
               <button
                 className={`workbench-nav ${starred ? "is-active" : ""}`}
                 onClick={() => {
+                  if (renderHome) {
+                    onHome("starred");
+                    return;
+                  }
                   setTrashView(false);
                   setStarred(!starred);
                   setCollapsed(false);
@@ -220,7 +232,7 @@ export function Workbench({
                 </AnimatedIcon>
                 <span className="workbench-hide">我的收藏</span>
                 <span className="workbench-hide ml-auto text-[10px]">
-                  {liveItems.filter((item) => item.starred).length}
+                  {counts?.starred ?? liveItems.filter((item) => item.starred).length}
                 </span>
               </button>
             </Tooltip>
@@ -297,12 +309,16 @@ export function Workbench({
             name={name}
             userId={userId}
             visible={narrow ? open : !collapsed}
-            trashCount={trashItems.length}
+            trashCount={counts?.trashed ?? trashItems.length}
             trashActive={trashView}
             onEditName={onEditName}
             onTrash={
               onRestore
                 ? () => {
+                    if (renderHome) {
+                      onHome("trash");
+                      return;
+                    }
                     setTrashView(true);
                     setStarred(false);
                     setQuery("");
@@ -318,138 +334,146 @@ export function Workbench({
           inert={narrow && open}
         >
           {home || trashView ? (
-            <main className="workbench-home overflow-y-auto">
-              <header className="mb-5">
-                <h1 className="text-xl font-semibold tracking-tight">
-                  {trashView ? "回收站" : "工作台"}
-                </h1>
-              </header>
-              {!trashView && (
-                <div className="mb-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {(["doc", "sheet"] as const).map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      onClick={() => create(kind)}
-                      className={`flex min-h-20 items-center gap-3 rounded-lg border border-ui-border bg-ui-panel px-4 py-4 text-left hover:border-ui-accent/35 hover:bg-ui-hover ${controlFocus}`}
-                    >
-                      <span
-                        className={`grid size-10 shrink-0 place-items-center rounded-lg ${kind === "doc" ? "bg-[#edf3ff]" : "bg-ui-accent-soft"}`}
+            renderHome ? (
+              renderHome({
+                view: trashView ? "trash" : starred ? "starred" : "all",
+                query,
+                kind: filter,
+              })
+            ) : (
+              <main className="workbench-home overflow-y-auto">
+                <header className="mb-5">
+                  <h1 className="text-xl font-semibold tracking-tight">
+                    {trashView ? "回收站" : "工作台"}
+                  </h1>
+                </header>
+                {!trashView && (
+                  <div className="mb-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {(["doc", "sheet"] as const).map((kind) => (
+                      <button
+                        key={kind}
+                        type="button"
+                        onClick={() => create(kind)}
+                        className={`flex min-h-20 items-center gap-3 rounded-lg border border-ui-border bg-ui-panel px-4 py-4 text-left hover:border-ui-accent/35 hover:bg-ui-hover ${controlFocus}`}
                       >
-                        {resourceIcon(kind, 27)}
-                      </span>
-                      <span className="flex-1 text-[13px] font-medium">
-                        {kind === "doc" ? "新建文档" : "新建表格"}
-                      </span>
-                      <Plus size={16} className="shrink-0 text-ui-muted" />
-                    </button>
-                  ))}
-                </div>
-              )}
-              <h2 className="mb-2 text-xs font-medium text-ui-muted">
-                {trashView ? "删除的资源可在这里恢复" : starred ? "我的收藏" : "最近打开"}
-              </h2>
-              {pageItems.length ? (
-                <ul
-                  aria-label={trashView ? "回收站" : starred ? "我的收藏" : "最近打开"}
-                  className="-mx-2 space-y-0.5"
-                >
-                  {pageItems.map((item) => (
-                    <li
-                      key={resourceKey(item)}
-                      className="group flex min-h-11 items-center gap-3 rounded-md px-2 hover:bg-ui-hover"
-                    >
-                      <a
-                        href={trashView ? undefined : resourceHref(item.room, item.kind)}
-                        aria-disabled={trashView || undefined}
-                        className={`flex min-w-0 flex-1 items-center gap-2.5 self-stretch rounded py-2 ${controlFocus}`}
+                        <span
+                          className={`grid size-10 shrink-0 place-items-center rounded-lg ${kind === "doc" ? "bg-[#edf3ff]" : "bg-ui-accent-soft"}`}
+                        >
+                          {resourceIcon(kind, 27)}
+                        </span>
+                        <span className="flex-1 text-[13px] font-medium">
+                          {kind === "doc" ? "新建文档" : "新建表格"}
+                        </span>
+                        <Plus size={16} className="shrink-0 text-ui-muted" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <h2 className="mb-2 text-xs font-medium text-ui-muted">
+                  {trashView ? "删除的资源可在这里恢复" : starred ? "我的收藏" : "最近打开"}
+                </h2>
+                {pageItems.length ? (
+                  <ul
+                    aria-label={trashView ? "回收站" : starred ? "我的收藏" : "最近打开"}
+                    className="-mx-2 space-y-0.5"
+                  >
+                    {pageItems.map((item) => (
+                      <li
+                        key={resourceKey(item)}
+                        className="group flex min-h-11 items-center gap-3 rounded-md px-2 hover:bg-ui-hover"
                       >
-                        {resourceIcon(item.kind, 20)}
-                        <span className="truncate text-[13px]">{item.title}</span>
-                      </a>
-                      <time
-                        className="shrink-0 text-[11px] tabular-nums text-ui-muted"
-                        dateTime={new Date(item.openedAt).toISOString()}
-                      >
-                        {new Date(item.openedAt).toLocaleDateString("zh-CN", {
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </time>
-                      {trashView ? (
+                        <a
+                          href={trashView ? undefined : resourceHref(item.room, item.kind)}
+                          aria-disabled={trashView || undefined}
+                          className={`flex min-w-0 flex-1 items-center gap-2.5 self-stretch rounded py-2 ${controlFocus}`}
+                        >
+                          {resourceIcon(item.kind, 20)}
+                          <span className="truncate text-[13px]">{item.title}</span>
+                        </a>
+                        <time
+                          className="shrink-0 text-[11px] tabular-nums text-ui-muted"
+                          dateTime={new Date(item.openedAt).toISOString()}
+                        >
+                          {new Date(item.openedAt).toLocaleDateString("zh-CN", {
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </time>
+                        {trashView ? (
+                          <button
+                            type="button"
+                            aria-label={`恢复${item.title}`}
+                            onClick={() => onRestore?.(item)}
+                            className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-ui-accent hover:bg-ui-accent-soft ${controlFocus}`}
+                          >
+                            <RotateCcw size={14} />
+                            恢复
+                          </button>
+                        ) : (
+                          <ResourceActions
+                            item={item}
+                            access={resourceAccess[resourceKey(item)]}
+                            onStar={() => onStar(resourceKey(item))}
+                            onTrash={onTrash ? () => onTrash(item) : undefined}
+                          />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <ViewState
+                    layout="panel"
+                    variant="empty"
+                    className="min-h-64"
+                    illustration={
+                      query ? "search" : trashView ? "trash" : starred ? "favorites" : "files"
+                    }
+                    title={
+                      query
+                        ? `没有找到“${query}”`
+                        : trashView
+                          ? "回收站为空"
+                          : starred
+                            ? "暂无收藏"
+                            : "暂无最近打开"
+                    }
+                    description={
+                      query
+                        ? "试试其他关键词，或清除搜索和筛选。"
+                        : trashView
+                          ? "删除的文档与表格会暂存在这里。"
+                          : starred
+                            ? "点击文件旁的星标，方便下次找到。"
+                            : filter !== "all"
+                              ? "切换到全部，查看其他类型的文件。"
+                              : "新建或打开的文档与表格会显示在这里。"
+                    }
+                    action={
+                      query || filter !== "all" ? (
                         <button
                           type="button"
-                          aria-label={`恢复${item.title}`}
-                          onClick={() => onRestore?.(item)}
-                          className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-ui-accent hover:bg-ui-accent-soft ${controlFocus}`}
+                          className={`${formButton} ${secondaryButton}`}
+                          onClick={() => {
+                            setQuery("");
+                            setFilter("all");
+                          }}
                         >
-                          <RotateCcw size={14} />
-                          恢复
+                          清除筛选
                         </button>
-                      ) : (
-                        <ResourceActions
-                          item={item}
-                          access={resourceAccess[resourceKey(item)]}
-                          onStar={() => onStar(resourceKey(item))}
-                          onTrash={onTrash ? () => onTrash(item) : undefined}
-                        />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <ViewState
-                  layout="panel"
-                  variant="empty"
-                  className="min-h-64"
-                  illustration={
-                    query ? "search" : trashView ? "trash" : starred ? "favorites" : "files"
-                  }
-                  title={
-                    query
-                      ? `没有找到“${query}”`
-                      : trashView
-                        ? "回收站为空"
-                        : starred
-                          ? "暂无收藏"
-                          : "暂无最近打开"
-                  }
-                  description={
-                    query
-                      ? "试试其他关键词，或清除搜索和筛选。"
-                      : trashView
-                        ? "删除的文档与表格会暂存在这里。"
-                        : starred
-                          ? "点击文件旁的星标，方便下次找到。"
-                          : filter !== "all"
-                            ? "切换到全部，查看其他类型的文件。"
-                            : "新建或打开的文档与表格会显示在这里。"
-                  }
-                  action={
-                    query || filter !== "all" ? (
-                      <button
-                        type="button"
-                        className={`${formButton} ${secondaryButton}`}
-                        onClick={() => {
-                          setQuery("");
-                          setFilter("all");
-                        }}
-                      >
-                        清除筛选
-                      </button>
-                    ) : starred ? (
-                      <button
-                        type="button"
-                        className={`${formButton} ${secondaryButton}`}
-                        onClick={() => setStarred(false)}
-                      >
-                        查看全部文件
-                      </button>
-                    ) : undefined
-                  }
-                />
-              )}
-            </main>
+                      ) : starred ? (
+                        <button
+                          type="button"
+                          className={`${formButton} ${secondaryButton}`}
+                          onClick={() => setStarred(false)}
+                        >
+                          查看全部文件
+                        </button>
+                      ) : undefined
+                    }
+                  />
+                )}
+              </main>
+            )
           ) : (
             children
           )}
