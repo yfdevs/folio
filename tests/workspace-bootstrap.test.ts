@@ -2,14 +2,15 @@ import { expect, test, vi } from "vite-plus/test";
 import { createWorkspaceSession } from "../apps/web/src/workspace-session";
 import { installWorkspaceTransport } from "../apps/web/src/workspace-transport";
 import { workspaceNodeId } from "@folio/core";
+import { colorFor } from "../packages/ui/src/lib/presence";
 
-function browserAt(url: string) {
+function browserAt(url: string, values = new Map<string, string>(), entropy = 123) {
   const location = new URL(url);
-  const values = new Map<string, string>();
-  const storage = {
-    getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => values.set(key, value),
-  };
+  const sessionValues = new Map<string, string>();
+  const storage = (entries: Map<string, string>) => ({
+    getItem: (key: string) => entries.get(key) ?? null,
+    setItem: (key: string, value: string) => entries.set(key, value),
+  });
   class Socket {
     constructor(
       public url: URL,
@@ -20,19 +21,24 @@ function browserAt(url: string) {
   const browser = {
     location,
     history: { replaceState },
-    sessionStorage: storage,
-    localStorage: storage,
+    sessionStorage: storage(sessionValues),
+    localStorage: storage(values),
     crypto: {
       randomUUID: () => "generated-room",
       getRandomValues: (array: Uint32Array) => {
-        array[0] = 123;
+        array[0] = entropy;
         return array;
       },
     },
     fetch: vi.fn(async () => new Response("{}")),
     WebSocket: Socket,
   };
-  return { browser: browser as unknown as Window & typeof globalThis, values, replaceState };
+  return {
+    browser: browser as unknown as Window & typeof globalThis,
+    values,
+    sessionValues,
+    replaceState,
+  };
 }
 
 test.each([
@@ -41,39 +47,43 @@ test.each([
   ["https://folio.test/#/p/previous", "previous"],
   ["https://folio.test/?room=invalid!#/s/shared", "generated-room"],
   ["https://folio.test/", "generated-room"],
-])("room resolution preserves link precedence: %s", (url, room) => {
+])("room resolution preserves link precedence: %s", async (url, room) => {
   const { browser, replaceState } = browserAt(url);
-  const session = createWorkspaceSession(browser);
+  const session = await createWorkspaceSession(browser);
   expect(session.room).toBe(room);
   expect(session.nodeId).toBe(workspaceNodeId(room));
-  expect(replaceState).toHaveBeenCalledWith(null, "", `?room=${room}${browser.location.hash}`);
+  expect(replaceState).toHaveBeenCalledWith(
+    null,
+    "",
+    `${url === "https://folio.test/" ? "?view=home&room=" : "?room="}${room}${browser.location.hash}`,
+  );
 });
 
-test("existing visitor identity and unrelated query parameters survive startup", () => {
+test("existing visitor identity and unrelated query parameters survive startup", async () => {
   const { browser, values, replaceState } = browserAt(
     "https://folio.test/?room=existing&tab=notes",
   );
   values.set("tongge-native-user", "42");
   values.set("tongge-name", " 林晓 ");
-  const session = createWorkspaceSession(browser);
+  const session = await createWorkspaceSession(browser);
   expect(session.userId).toBe(42);
   expect(session.name).toBe("林晓");
   expect(session.me.user.name).toBe("林晓");
   expect(replaceState).toHaveBeenCalledWith(null, "", "?room=existing&tab=notes");
 });
 
-test("new visitors retain their session identity across reloads", () => {
+test("new visitors retain their session identity across reloads", async () => {
   const { browser } = browserAt("https://folio.test/?room=existing");
-  const first = createWorkspaceSession(browser);
+  const first = await createWorkspaceSession(browser);
   expect(first.userId).toBe(124);
   expect(first.name).toBe("访客124");
-  expect(createWorkspaceSession(browser).userId).toBe(first.userId);
+  expect((await createWorkspaceSession(browser)).userId).toBe(first.userId);
 });
 
 test("room transport preserves request headers and reads updated display names", async () => {
   const { browser } = browserAt("https://folio.test/?room=existing");
   const transport = vi.mocked(browser.fetch);
-  const session = createWorkspaceSession(browser);
+  const session = await createWorkspaceSession(browser);
   installWorkspaceTransport(browser, session);
   const request = new Request("https://folio.test/api/sheets/1", {
     headers: { Authorization: "example" },
@@ -98,7 +108,7 @@ test("room transport preserves request headers and reads updated display names",
 test("non API and external fetches are passed through unchanged", async () => {
   const { browser } = browserAt("https://folio.test/?room=existing");
   const transport = vi.mocked(browser.fetch);
-  installWorkspaceTransport(browser, createWorkspaceSession(browser));
+  installWorkspaceTransport(browser, await createWorkspaceSession(browser));
   const init = { headers: { "X-Custom": "kept" } };
   for (const url of ["/assets/app.js", "https://external.test/api/items"]) {
     await browser.fetch(url, init);
@@ -106,9 +116,9 @@ test("non API and external fetches are passed through unchanged", async () => {
   }
 });
 
-test("WebSocket room identity, existing query and protocols are preserved", () => {
+test("WebSocket room identity, existing query and protocols are preserved", async () => {
   const { browser } = browserAt("https://folio.test/?room=existing");
-  const session = createWorkspaceSession(browser);
+  const session = await createWorkspaceSession(browser);
   installWorkspaceTransport(browser, session);
   session.name = "协作者";
   const socket = new browser.WebSocket("wss://folio.test/api/sheets/1/ws?token=kept", ["protocol"]);
@@ -120,4 +130,64 @@ test("WebSocket room identity, existing query and protocols are preserved", () =
   expect((socket as unknown as { protocols: string[] }).protocols).toEqual(["protocol"]);
   const other = new browser.WebSocket("wss://folio.test/sync?room=legacy");
   expect(new URL(String(other.url)).searchParams.get("room")).toBe("legacy");
+});
+
+test("independent tabs and later browser sessions share identity and avatar color across rooms", async () => {
+  const shared = new Map<string, string>();
+  const firstTab = browserAt("https://folio.test/?room=first", shared, 123);
+  const first = await createWorkspaceSession(firstTab.browser);
+  const secondTab = browserAt("https://folio.test/?room=second", shared, 987654);
+  const second = await createWorkspaceSession(secondTab.browser);
+  expect(first.userId).toBe(second.userId);
+  expect(first.nodeId).not.toBe(second.nodeId);
+  expect(firstTab.sessionValues).not.toBe(secondTab.sessionValues);
+  expect(colorFor(first.userId - 1)).toBe(colorFor(second.userId - 1));
+  expect(
+    (await createWorkspaceSession(browserAt("https://folio.test/", shared, 999).browser)).userId,
+  ).toBe(first.userId);
+});
+
+test("previous tab identity migrates once and cannot overwrite the shared browser identity", async () => {
+  const { browser, values, sessionValues } = browserAt("https://folio.test/?room=existing");
+  sessionValues.set("tongge-native-user", "42");
+  expect((await createWorkspaceSession(browser)).userId).toBe(42);
+  expect(values.get("tongge-native-user")).toBe("42");
+  sessionValues.set("tongge-native-user", "99");
+  expect((await createWorkspaceSession(browser)).userId).toBe(42);
+  expect(sessionValues.get("tongge-native-user")).toBe("42");
+});
+
+test.each(["0", "-1", "NaN", "Infinity", "2.5", "2000000001"])(
+  "invalid stored identity %s is replaced",
+  async (value) => {
+    const { browser, values, sessionValues } = browserAt("https://folio.test/?room=existing");
+    values.set("tongge-native-user", value);
+    sessionValues.set("tongge-native-user", value);
+    expect((await createWorkspaceSession(browser)).userId).toBe(124);
+    expect(values.get("tongge-native-user")).toBe("124");
+  },
+);
+
+test("simultaneous first tabs serialize identity creation through the shared browser lock", async () => {
+  const shared = new Map<string, string>();
+  const tabs = [
+    browserAt("https://folio.test/?room=first", shared, 10),
+    browserAt("https://folio.test/?room=second", shared, 20),
+  ];
+  let queue: Promise<unknown> = Promise.resolve();
+  const request = vi.fn((_name: string, callback: () => number) => {
+    const result = queue.then(callback);
+    queue = result;
+    return result;
+  });
+  for (const tab of tabs)
+    Object.defineProperty(tab.browser, "navigator", { value: { locks: { request } } });
+  const [first, second] = await Promise.all(
+    tabs.map(({ browser }) => createWorkspaceSession(browser)),
+  );
+  expect(first.userId).toBe(second.userId);
+  expect(request.mock.calls.map(([name]) => name)).toEqual([
+    "workspace-guest-identity",
+    "workspace-guest-identity",
+  ]);
 });

@@ -1,4 +1,4 @@
-import { Select } from "./select";
+import { Select } from "@folio/components/select";
 
 export type ShareLinkRole = "none" | "anon" | "view" | "edit" | "workspace_view" | "workspace_edit";
 export type ShareLinkScope = "restricted" | "workspace" | "signed-in" | "public";

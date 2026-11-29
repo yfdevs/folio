@@ -1,5 +1,5 @@
-import { ViewState } from "../../components/ui/view-state";
-import { PanelIconButton } from "../../components/ui/panel-icon-button";
+import { ViewState } from "@folio/components/view-state";
+import { IconButton } from "@folio/components/icon-button";
 import {
   panelSection,
   subtleButton,
@@ -7,7 +7,7 @@ import {
   inputControl,
   primaryButton,
   secondaryButton,
-} from "../../components/ui/control-styles";
+} from "@folio/components/styles";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SheetSnapshot, SheetWorksheet } from "../../lib/api";
@@ -22,8 +22,8 @@ import {
 
 import { colorFor } from "../../lib/presence";
 import { Avatar } from "../../components/brand";
-import { Select } from "../../components/select";
-import { ask } from "../../components/ui/ask";
+import { Select } from "@folio/components/select";
+import { ask } from "@folio/components/confirm-dialog";
 import {
   ArrowRight,
   Clock,
@@ -33,7 +33,7 @@ import {
   RotateCcw,
   Tag,
   Trash2,
-} from "../../components/icons";
+} from "@folio/components/icons";
 import { formatSheetRectA1, type SheetRect } from "./sheet-rules";
 import { formatSheetRefPrefix } from "./workbook-templates";
 import { parseRangeInput } from "./workbook-engine";
@@ -282,14 +282,14 @@ export function SheetVersionsPanel({
           <History size={14} className="text-ui-accent" />
           <span className="font-medium text-[#1f2329]">{"历史版本"}</span>
         </div>
-        <PanelIconButton
+        <IconButton
           type="button"
 
           aria-label={"刷新版本列表"}
           onClick={() => void versionsQuery.refetch()}
         >
           <RefreshCw size={18} className={versionsQuery.isFetching ? "animate-spin" : ""} />
-        </PanelIconButton>
+        </IconButton>
       </div>
 
       {canEdit ? (
@@ -423,7 +423,7 @@ function renderCellDiffChip(value: string, formula: string, tone: "prev" | "next
       className={`inline-flex max-w-full items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] break-all ${baseCls}`}
     >
       {hasFormula && (
-        <span className="shrink-0 rounded bg-[#3370ff]/12 px-1 font-mono text-[9.5px] font-semibold text-ui-accent no-underline">
+        <span className="shrink-0 rounded bg-ui-accent/12 px-1 font-mono text-[9.5px] font-semibold text-ui-accent no-underline">
           fx
         </span>
       )}
@@ -483,14 +483,14 @@ export function SheetCellHistoryPanel({
             {focusAddr}
           </span>
         </div>
-        <PanelIconButton
+        <IconButton
           type="button"
 
           aria-label={"刷新修改记录"}
           onClick={() => void query.refetch()}
         >
           <RefreshCw size={18} className={query.isFetching ? "animate-spin" : ""} />
-        </PanelIconButton>
+        </IconButton>
       </div>
 
       <div className="rounded-md bg-[#f7f8fa] px-2.5 py-1.5 text-[11px] text-[#646a73]">
@@ -521,7 +521,7 @@ export function SheetCellHistoryPanel({
               >
                 <span
                   aria-hidden="true"
-                  className="absolute -left-[10px] top-3.5 size-2 rounded-full border border-white bg-[#3370ff]"
+                  className="absolute -left-[10px] top-3.5 size-2 rounded-full border border-white bg-ui-accent"
                 />
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1.5">
@@ -744,7 +744,7 @@ export function SheetDefinedNamesPanel({
                       {dn.sheetName ? dn.sheetName : "工作簿"}
                     </span>
                     {canEdit && (
-                      <PanelIconButton
+                      <IconButton
                         danger
                         type="button"
                         aria-label={"删除名称"}
@@ -752,7 +752,7 @@ export function SheetDefinedNamesPanel({
                         onClick={() => handleDelete(dn)}
                       >
                         <Trash2 size={18} />
-                      </PanelIconButton>
+                      </IconButton>
                     )}
                   </div>
                 </div>

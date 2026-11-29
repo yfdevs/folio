@@ -64,9 +64,9 @@ function dependencies(file: ts.SourceFile) {
 }
 function isUi(path: string, specifier: string) {
   return (
-    /^@folio\/ui(?:\/|$)/.test(specifier) ||
+    /^@folio\/(?:ui|components)(?:\/|$)/.test(specifier) ||
     (specifier.startsWith(".") &&
-      relative(root, resolve(dirname(path), specifier)).startsWith("packages/ui/"))
+      /^packages\/(?:ui|components)\//.test(relative(root, resolve(dirname(path), specifier))))
   );
 }
 
@@ -93,7 +93,9 @@ test("core has no UI, web, or React dependencies", () => {
   ]) {
     for (const name of Object.keys(manifest[section] ?? {})) {
       if (
-        /^(?:@folio\/(?:ui|web)|react|react-dom|@types\/react|@types\/react-dom)(?:\/|$)/.test(name)
+        /^(?:@folio\/(?:ui|components|web)|react|react-dom|@types\/react|@types\/react-dom)(?:\/|$)/.test(
+          name,
+        )
       )
         violations.push(`${section}: ${name}`);
     }
@@ -116,7 +118,7 @@ test("server has no UI dependencies", () => {
     "optionalDependencies",
   ]) {
     for (const name of Object.keys(manifest[section] ?? {})) {
-      if (/^@folio\/ui(?:\/|$)/.test(name)) violations.push(`${section}: ${name}`);
+      if (/^@folio\/(?:ui|components)(?:\/|$)/.test(name)) violations.push(`${section}: ${name}`);
     }
   }
   expect(violations).toEqual([]);
@@ -149,4 +151,34 @@ test("sheet contracts contain only pure types and the public barrel reexports th
       .sort();
     expect(exported).toEqual(declarations);
   }
+});
+
+test("foundation components have no application, core, or editor dependencies", () => {
+  const violations: string[] = [];
+  const directory = resolve(root, "packages/components/src");
+  const forbidden = /^(?:@folio\/(?:ui|core|web|server)|@tiptap\/|@zseven-w\/)/;
+  for (const path of sources(directory)) {
+    for (const { specifier } of dependencies(parse(path))) {
+      if (
+        forbidden.test(specifier) ||
+        (specifier.startsWith(".") &&
+          relative(directory, resolve(dirname(path), specifier)).startsWith(".."))
+      )
+        violations.push(`${relative(root, path)}: ${specifier}`);
+    }
+  }
+  const manifest = JSON.parse(
+    readFileSync(resolve(root, "packages/components/package.json"), "utf8"),
+  );
+  for (const section of [
+    "dependencies",
+    "devDependencies",
+    "peerDependencies",
+    "optionalDependencies",
+  ]) {
+    for (const name of Object.keys(manifest[section] ?? {})) {
+      if (forbidden.test(name)) violations.push(`${section}: ${name}`);
+    }
+  }
+  expect(violations).toEqual([]);
 });

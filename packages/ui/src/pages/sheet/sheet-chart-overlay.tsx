@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GripHorizontal, Pencil, Trash2 } from "../../components/icons";
+import { GripHorizontal, Pencil, Trash2 } from "@folio/components/icons";
 import { InstanceBatch, type GpuSurface } from "@zseven-w/render-gpu";
 import type { SheetChart, SheetWorksheet } from "../../lib/api";
 
@@ -851,7 +851,7 @@ export function SheetChartOverlay({
             }}
             className={`pointer-events-auto absolute flex flex-col overflow-hidden rounded-[var(--sheet-chart-radius)] border bg-white shadow-md transition-shadow [--sheet-chart-radius:10px] ${
               isSelected
-                ? "border-[#3370ff] ring-2 ring-[#3370ff]/20"
+                ? "border-ui-accent ring-2 ring-ui-accent/20"
                 : "border-[#dee0e3] hover:border-[#b8c4e0]"
             }`}
           >
@@ -873,7 +873,7 @@ export function SheetChartOverlay({
                 <span className="truncate text-[13px] font-semibold text-[#1f2329]">
                   {chart.title || "未命名图表"}
                 </span>
-                <span className="shrink-0 rounded bg-[#eef3ff] px-1.5 py-0.5 font-mono text-[10px] text-[#3370ff]">
+                <span className="shrink-0 rounded bg-ui-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-ui-accent">
                   {formatSheetRectA1(chart)}
                 </span>
               </div>

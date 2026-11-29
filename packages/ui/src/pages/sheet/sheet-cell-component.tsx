@@ -1,4 +1,4 @@
-import { Check, Star } from "../../components/icons";
+import { Check, Star } from "@folio/components/icons";
 import type { SheetCellComponentKind } from "./sheet-rules";
 
 export function SheetCellComponent({

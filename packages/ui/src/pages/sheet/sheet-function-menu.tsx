@@ -1,8 +1,8 @@
-import { SheetFormulaFunction } from "../../components/icons";
+import { SheetFormulaFunction } from "@folio/components/icons";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { MenuPortal } from "../../components/ui/menu-motion";
-import { menuItem, menuPanel } from "../../components/ui/control-styles";
-import { navigateMenu } from "../../components/ui/menu-keyboard";
+import { MenuPortal } from "@folio/components/menu";
+import { menuItem, menuPanel } from "@folio/components/styles";
+import { navigateMenu } from "@folio/components/menu-keyboard";
 import { FORMULA_QUICK_LIST } from "./workbook-templates";
 
 export function SheetFunctionMenu({
@@ -29,7 +29,7 @@ export function SheetFunctionMenu({
     const height = Math.min(366, innerHeight - 16);
     setPosition({
       width,
-      left: Math.max(8, Math.min(rect.left, innerWidth - width - 8)),
+      left: rect.left,
       top:
         rect.bottom + height + 6 <= innerHeight - 8
           ? rect.bottom + 6
@@ -95,6 +95,8 @@ export function SheetFunctionMenu({
             role="menu"
             aria-label="常用函数"
             data-sheet-function-menu
+            data-menu-anchor-top={trigger.current?.getBoundingClientRect().top}
+            data-menu-anchor-bottom={trigger.current?.getBoundingClientRect().bottom}
             style={position}
             className={`${menuPanel} flex flex-col`}
           >
@@ -103,9 +105,10 @@ export function SheetFunctionMenu({
                 key={fn.name}
                 type="button"
                 role="menuitem"
+                title={`${fn.name} · ${fn.summary}`}
                 className={`${menuItem} shrink-0 text-left active:bg-ui-pressed`}
                 onClick={() => {
-                  close();
+                  close(true);
                   onSelect(fn.snippet);
                 }}
               >

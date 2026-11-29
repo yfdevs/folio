@@ -1,15 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
 
-function DrawerSurface({
-  children,
-  onClose,
-  wide,
-}: {
-  children: ReactNode;
-  onClose: () => void;
-  wide: boolean;
-}) {
+function DrawerSurface({ children, onClose }: { children: ReactNode; onClose: () => void }) {
   const present = useIsPresent();
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
@@ -61,10 +53,10 @@ function DrawerSurface({
           onClose();
         }
       }}
-      className="fixed inset-y-0 right-0 z-40 flex w-[min(100vw,360px)] bg-white shadow-[-8px_0_24px_-12px_rgb(0_0_0/20%)] md:absolute md:w-[360px] [&>aside]:static [&>aside]:w-full [&>aside]:shadow-none"
+      className="fixed inset-y-0 right-0 z-40 flex w-[min(100vw,440px)] bg-white shadow-[-8px_0_24px_-12px_rgb(0_0_0/20%)] md:absolute md:w-[440px] [&>aside]:static [&>aside]:w-full [&>aside]:shadow-none"
       style={{
         pointerEvents: present ? "auto" : "none",
-        width: `min(100vw, ${wide ? 440 : 400}px)`,
+        width: "min(100vw, 440px)",
       }}
     >
       {children}
@@ -96,18 +88,16 @@ export function SheetPanelDrawer({
   open,
   children,
   onClose,
-  wide = false,
 }: {
   open: boolean;
   children: ReactNode;
   onClose: () => void;
-  wide?: boolean;
 }) {
   return (
     <AnimatePresence>
       {open && <DrawerBackdrop key="panel-backdrop" onClose={onClose} />}
       {open && (
-        <DrawerSurface key="panel-drawer" onClose={onClose} wide={wide}>
+        <DrawerSurface key="panel-drawer" onClose={onClose}>
           {children}
         </DrawerSurface>
       )}

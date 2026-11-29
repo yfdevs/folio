@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { GripHorizontal, AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, Check, ChevronRight, Columns3, Copy, IndentDecrease, IndentIncrease, Languages, LayoutTemplate, Link2, MessageSquarePlus, Palette, Rows3, Scissors, Share2, Sparkles, Trash2 } from "../components/icons";
+import { GripHorizontal, AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, Check, ChevronRight, Columns3, Copy, IndentDecrease, IndentIncrease, Languages, LayoutTemplate, Link2, MessageSquarePlus, Palette, Rows3, Scissors, Share2, Sparkles, Trash2 } from "@folio/components/icons";
 import { MENU_ICONS } from "./menu-icons";
 
-import { cn } from "../lib/utils";
+import { cn } from "@folio/components/utils";
 
 /** 纯文本类块：可显示“+”空行入口，也可在块菜单中互相转换、缩进和设置颜色。 */
 export const TEXT_BLOCKS = new Set(["paragraph", "h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8", "h9", "bullet", "ordered", "todo", "toggle", "quote"]);
@@ -110,7 +110,7 @@ export function BlockHandle({ type, open, onOpenChange, onDragStart, onDragEnd, 
   const groupA = can.color || layout;
   const groupB = (can.comment && !multi) || can.cut || can.copy || (can.ai && !multi) || can.delete;
   const groupC = (can.share && !multi) || can.template || (can.link && !multi) || (can.insertAfter && !multi);
-  const section = "border-t border-[#D9DBDF] p-1 first:border-t-0 dark:border-border";
+  const section = "border-t border-[#D9DBDF] p-1 first:border-t-0";
   const subMenu = (name: "layout" | "colors" | "translate") => ({ onMouseEnter: () => setSub(name), onMouseLeave: () => setSub((v) => (v === name ? null : v)) });
   return <span ref={root} className="relative" contentEditable={false}>
     <button
@@ -126,37 +126,37 @@ export function BlockHandle({ type, open, onOpenChange, onDragStart, onDragEnd, 
       aria-haspopup="menu"
       aria-expanded={open}
       aria-keyshortcuts={keyShortcuts}
-      className={cn("flex h-[26px] items-center gap-2 rounded-md border border-transparent px-[5px] text-subtle transition-colors hover:border-[#D9DBDF] hover:bg-[#ECEEEF] dark:hover:border-border dark:hover:bg-hover", onDragStart && "cursor-grab active:cursor-grabbing", (open || multi) && "border-[#D9DBDF] bg-[#ECEEEF] dark:border-border dark:bg-hover", multi && "text-primary")}
+      className={cn("flex h-[26px] items-center gap-2 rounded-md border border-transparent px-[5px] text-subtle transition-colors hover:border-[#D9DBDF] hover:bg-[#ECEEEF]", onDragStart && "cursor-grab active:cursor-grabbing", (open || multi) && "border-[#D9DBDF] bg-[#ECEEEF]", multi && "text-primary")}
       data-block-handle
     >
       {multi ? <span className="min-w-[15px] text-center text-[12px] font-medium tabular-nums">{count}</span> : <span className={cn(open && "text-primary")}><TypeGlyph type={type} size={15} /></span>}
       <Grip />
     </button>
-    {open && <div role="menu" className="absolute left-2 top-[31px] z-40 w-[232px] rounded-lg border border-[#D9DBDF] bg-surface text-[14px] font-normal leading-normal tracking-normal shadow-[0_6px_24px_rgba(31,35,41,0.12)] dark:border-border" data-block-menu>
+    {open && <div role="menu" className="absolute left-2 top-[31px] z-40 w-[232px] rounded-lg border border-[#D9DBDF] bg-surface text-[14px] font-normal leading-normal tracking-normal shadow-[0_6px_24px_rgba(31,35,41,0.12)]" data-block-menu>
       {multi && <div className="px-3 pb-1 pt-2 text-[12px] text-subtle">{("已选择 " + String(count) + " 个块")}</div>}
       {can.ai && !multi && <div className={section}>
         <button type="button" role="menuitem" className={item} onMouseDown={keep} onClick={act({ kind: "ai" })} data-block-ai><Sparkles size={16} strokeWidth={1.6} className="shrink-0 text-primary" />AI</button>
       </div>}
       {can.convert && <div className={cn(section, "px-[11px] pb-3 pt-1")}>
         <div className="grid gap-x-[12.5px] gap-y-3" style={{ gridTemplateColumns: "repeat(6, 24px)" }}>
-          {CONVERT_TARGETS.map((target) => <button key={target.type} type="button" role="menuitem" title={(target.label)} aria-label={("转换为" + String((target.label)))} onMouseDown={keep} onClick={act({ kind: "convert", type: target.type })} className={cn("grid size-6 place-items-center rounded hover:bg-hover", target.type === type && !multi ? "bg-[#DBE5FE] text-primary dark:bg-primary/20" : "text-foreground")} data-convert-to={target.type}><TypeGlyph type={target.type} size={18} /></button>)}
+          {CONVERT_TARGETS.map((target) => <button key={target.type} type="button" role="menuitem" title={(target.label)} aria-label={("转换为" + String((target.label)))} onMouseDown={keep} onClick={act({ kind: "convert", type: target.type })} className={cn("grid size-6 place-items-center rounded hover:bg-hover", target.type === type && !multi ? "bg-[#DBE5FE] text-primary" : "text-foreground")} data-convert-to={target.type}><TypeGlyph type={target.type} size={18} /></button>)}
         </div>
       </div>}
       {groupA && <div className={section}>
         {layout && <div className="relative" {...subMenu("layout")}>
           <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === "layout"} className={cn(item, sub === "layout" && "bg-hover")} onMouseDown={keep} onClick={() => setSub((v) => (v === "layout" ? null : "layout"))} data-block-layout><AlignLeft size={16} strokeWidth={1.6} className={icon} />{("缩进和对齐")}<ChevronRight size={14} className="ml-auto text-subtle" /></button>
-          <div role="menu" className={cn("absolute left-full top-0 z-50 ml-1 w-[200px] rounded-lg border border-[#D9DBDF] bg-surface p-1 shadow-[0_6px_24px_rgba(31,35,41,0.12)] dark:border-border", sub !== "layout" && "hidden")} data-block-layout-pop>
+          <div role="menu" className={cn("absolute left-full top-0 z-50 ml-1 w-[200px] rounded-lg border border-[#D9DBDF] bg-surface p-1 shadow-[0_6px_24px_rgba(31,35,41,0.12)]", sub !== "layout" && "hidden")} data-block-layout-pop>
             {can.indent && <>
               <button type="button" role="menuitem" className={item} disabled={!multi && indent >= MAX_INDENT} onMouseDown={keep} onClick={act({ kind: "indent", delta: 1 })} data-block-indent><IndentIncrease size={16} strokeWidth={1.6} className={icon} />{("增加缩进")}<span className="ml-auto text-[12px] text-subtle">Tab</span></button>
               <button type="button" role="menuitem" className={item} disabled={!multi && indent <= 0} onMouseDown={keep} onClick={act({ kind: "indent", delta: -1 })} data-block-outdent><IndentDecrease size={16} strokeWidth={1.6} className={icon} />{("减少缩进")}<span className="ml-auto text-[12px] text-subtle">Shift+Tab</span></button>
             </>}
-            {can.indent && can.align && <div className="mx-1 my-1 h-px bg-[#D9DBDF] dark:bg-border" />}
+            {can.indent && can.align && <div className="mx-1 my-1 h-px bg-[#D9DBDF]" />}
             {can.align && ([["left", ("左对齐"), AlignLeft], ["center", ("居中对齐"), AlignCenter], ["right", ("右对齐"), AlignRight]] as const).map(([value, label, Icon]) => <button key={value} type="button" role="menuitemradio" aria-checked={(align || "left") === value} className={cn(item, (align || "left") === value && !multi && "text-primary")} onMouseDown={keep} onClick={act({ kind: "align", value })} data-block-align={value}><Icon size={16} strokeWidth={1.6} className={icon} />{label}</button>)}
           </div>
         </div>}
         {can.color && <div className="relative" {...subMenu("colors")}>
           <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === "colors"} className={cn(item, sub === "colors" && "bg-hover")} onMouseDown={keep} onClick={() => setSub((v) => (v === "colors" ? null : "colors"))} data-block-colors><Palette size={16} strokeWidth={1.6} className={icon} />{("颜色")}<ChevronRight size={14} className="ml-auto text-subtle" /></button>
-          {sub === "colors" && <div role="menu" className="absolute left-full top-0 z-50 ml-1 w-[208px] rounded-lg border border-[#D9DBDF] bg-surface p-2 shadow-[0_6px_24px_rgba(31,35,41,0.12)] dark:border-border" data-block-color-pop>
+          {sub === "colors" && <div role="menu" className="absolute left-full top-0 z-50 ml-1 w-[208px] rounded-lg border border-[#D9DBDF] bg-surface p-2 shadow-[0_6px_24px_rgba(31,35,41,0.12)]" data-block-color-pop>
             <div className="mb-1 px-0.5 text-[12px] text-subtle">{("字体颜色")}</div>
             <div className="grid grid-cols-8 gap-1">
               {PALETTE.map((c) => <button key={c} type="button" title={("字体颜色 " + String(c))} aria-label={("字体颜色 " + String(c))} onMouseDown={keep} onClick={act({ kind: "color", key: "color", value: c })} className="grid size-[21px] place-items-center rounded border border-border text-[12px] font-semibold hover:ring-1 hover:ring-primary" style={{ color: c }} data-block-text-color={c}>A</button>)}
@@ -179,7 +179,7 @@ export function BlockHandle({ type, open, onOpenChange, onDragStart, onDragEnd, 
         {can.copy && <button type="button" role="menuitem" className={item} onMouseDown={keep} onClick={act({ kind: "copy" })} data-block-copy><Copy size={16} strokeWidth={1.6} className={icon} />{("复制")}</button>}
         {can.ai && !multi && <div className="relative" {...subMenu("translate")}>
           <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={sub === "translate"} className={cn(item, sub === "translate" && "bg-hover")} onMouseDown={keep} onClick={() => setSub((v) => (v === "translate" ? null : "translate"))} data-block-translate><Languages size={16} strokeWidth={1.6} className={icon} />{("翻译")}<ChevronRight size={14} className="ml-auto text-subtle" /></button>
-          {sub === "translate" && <div role="menu" className="absolute left-full top-0 z-50 ml-1 w-[160px] rounded-lg border border-[#D9DBDF] bg-surface p-1 shadow-[0_6px_24px_rgba(31,35,41,0.12)] dark:border-border">
+          {sub === "translate" && <div role="menu" className="absolute left-full top-0 z-50 ml-1 w-[160px] rounded-lg border border-[#D9DBDF] bg-surface p-1 shadow-[0_6px_24px_rgba(31,35,41,0.12)]">
             {([["translate-zh", ("翻译为中文")], ["translate-en", ("翻译为英文")], ["translate-ja", ("翻译为日文")]] as const).map(([lang, label]) => <button key={lang} type="button" role="menuitem" className={item} onMouseDown={keep} onClick={act({ kind: "translate", lang })} data-block-translate-to={lang}>{label}</button>)}
           </div>}
         </div>}

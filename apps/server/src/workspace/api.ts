@@ -34,8 +34,12 @@ function rectOverlaps(a: SheetMerge, b: SheetMerge) {
   return a.left <= b.right && a.right >= b.left && a.top <= b.bottom && a.bottom >= b.top;
 }
 
-export function createWorkspaceApi(getRoom: (id: string) => Room) {
-  const { send, install, collaborators, close } = createWorkspacePresence();
+export function createWorkspaceApi(
+  getRoom: (id: string) => Room,
+  assertAccessible: (room: string) => void = () => {},
+) {
+  const { send, install, collaborators, close, disconnect } =
+    createWorkspacePresence(assertAccessible);
   function save(roomId: string, room: Room, snapshot: SheetSnapshot) {
     snapshot.workbookRevision++;
     snapshot.updatedAt = now();
@@ -52,6 +56,7 @@ export function createWorkspaceApi(getRoom: (id: string) => Room) {
         publicRoom || req.headers["x-tongge-room"] || url.searchParams.get("room") || "",
       );
       if (!validRoom(roomId)) throw new BridgeError(400, "invalid_room", "房间链接无效");
+      assertAccessible(roomId);
       const room = getRoom(roomId),
         nodeId =
           (publicRoom
@@ -74,6 +79,7 @@ export function createWorkspaceApi(getRoom: (id: string) => Room) {
         ),
       ).slice(0, 30);
       let payload = await body(req);
+      assertAccessible(roomId);
       const snapshot = loadWorkbookSnapshot(room, nodeId);
       if (path.startsWith("/api/v1/")) {
         if (
@@ -576,5 +582,5 @@ export function createWorkspaceApi(getRoom: (id: string) => Room) {
       json(res, { error: err.code, message: err.message, ...err.details }, err.status);
     }
   }
-  return { handle, install, close };
+  return { handle, install, close, disconnect };
 }

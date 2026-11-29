@@ -297,3 +297,14 @@ describe("virtual row windows", () => {
     expect(end.bottomSpacer).toBe(0);
   });
 });
+
+test("offline format-only edits preserve newer cell content and can clear styling", () => {
+  const original = snapshot();
+  const result = overlaySheetOfflineDelta(
+    original,
+    delta([{ row: 1, col: 1, raw: "stale", formatOnly: true, style: {}, updatedAt: 1 }]),
+  );
+  expect(result.sheets[0].cells[0].raw).toBe("old");
+  expect(result.sheets[0].cells[0].style).toEqual({});
+  expect(original.sheets[0].cells[0].style).toEqual({ bold: true, color: "red" });
+});

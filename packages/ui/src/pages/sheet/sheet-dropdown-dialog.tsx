@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { SheetDataValidation } from "../../lib/api";
-import { DialogBackdrop, DialogSurface } from "../../components/ui/dialog-motion";
-import { PanelIconButton } from "../../components/ui/panel-icon-button";
+import { DialogBackdrop, DialogSurface } from "@folio/components/dialog";
+import { IconButton } from "@folio/components/icon-button";
 import {
   formButton,
   inputControl,
   primaryButton,
   secondaryButton,
   subtleButton,
-} from "../../components/ui/control-styles";
-import { GripHorizontal, Plus, Trash2, X } from "../../components/icons";
+} from "@folio/components/styles";
+import { GripHorizontal, Plus, Trash2, X } from "@folio/components/icons";
 import { formatSheetRectA1, makeRuleId, type SheetRect } from "./sheet-rules";
 import { DROPDOWN_COLORS } from "./sheet-dropdown-model";
 
@@ -149,9 +149,9 @@ export function SheetDropdownDialog({
             </h2>
             <span className="font-mono text-ui-muted">{formatSheetRectA1(range)}</span>
           </div>
-          <PanelIconButton aria-label="关闭下拉列表" disabled={saving} onClick={onClose}>
+          <IconButton aria-label="关闭下拉列表" disabled={saving} onClick={onClose}>
             <X />
-          </PanelIconButton>
+          </IconButton>
         </header>
         <form
           className="flex min-h-0 flex-col"
@@ -212,7 +212,7 @@ export function SheetDropdownDialog({
                   }}
                 >
                   <div className="flex items-center gap-1.5">
-                    <PanelIconButton
+                    <IconButton
                       aria-label={`调整选项 ${index + 1} 顺序`}
                       draggable
                       onDragStart={(event) => {
@@ -231,7 +231,7 @@ export function SheetDropdownDialog({
                       className="min-w-5 w-5 cursor-grab active:cursor-grabbing"
                     >
                       <GripHorizontal />
-                    </PanelIconButton>
+                    </IconButton>
                     {showColors && (
                       <button
                         type="button"
@@ -261,7 +261,7 @@ export function SheetDropdownDialog({
                         setError("");
                       }}
                     />
-                    <PanelIconButton
+                    <IconButton
                       danger
                       aria-label={`删除选项 ${index + 1}`}
                       onClick={() => {
@@ -270,7 +270,7 @@ export function SheetDropdownDialog({
                       }}
                     >
                       <Trash2 />
-                    </PanelIconButton>
+                    </IconButton>
                   </div>
                   {palette === option.id && showColors && (
                     <div

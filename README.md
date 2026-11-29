@@ -1,6 +1,6 @@
 # Folio
 
-基于 TypeScript、React、Vite+ 和 pnpm workspace 的协作工作台。当前提供电子表格：公式、格式、图表、XLSX 导入导出、版本历史、离线队列与多人协作。界面使用中文。
+基于 TypeScript、React、Vite+ 和 pnpm workspace 的协作工作台。当前提供电子表格和云文档，界面使用中文。电子表格支持公式、格式、图表、XLSX 导入导出、版本历史与多人协作；云文档支持富文本、标题目录、任务列表、表格、图片、评论、版本恢复、格式导入导出与离线协作。
 
 目前面向本地和可信网络：房间链接即编辑入口，没有真实账号与企业访问控制；数据存放在本地文件。AI、企业权限等尚未接入的接口会明确报错。
 
@@ -13,7 +13,7 @@ vp install
 pnpm dev
 ```
 
-访问 <http://localhost:5173>，使用「分享」复制房间链接。开发服务器将 HTTP 和 WebSocket 代理到 3001；局域网访问使用本机 IP。
+访问 <http://localhost:5173> 进入工作台首页。侧栏统一新建和打开云文档、电子表格，支持搜索、类型筛选与收藏；资源名称随编辑器标题同步，最近打开和收藏按当前浏览器访客保存，其他标签页会同步更新。使用编辑器中的「分享」复制资源链接，也可访问 `/?tool=doc` 创建文档。文档地址为 `?room=标识&tool=doc#/d/标识`，同名 room 的表格和文档内容相互隔离。开发服务器将 HTTP 和 WebSocket 代理到 3001；局域网访问使用本机 IP。
 
 ```sh
 pnpm typecheck
@@ -48,16 +48,30 @@ pnpm verify
 - [对外 API v1 与客户端](docs/public-api-v1.md)。
 - [服务端说明](apps/server/README.md)、[UI 包说明](packages/ui/README.md)、[Core 包说明](packages/core/README.md)。
 
-样式从 `@folio/ui/styles.css` 统一导入；布局与静态样式优先使用 Tailwind，按钮和输入框复用 `control-styles.ts`。运行时计算的网格尺寸、坐标、颜色继续使用动态样式。
+样式从 `@folio/ui/styles.css` 统一导入；布局与静态样式优先使用 Tailwind，按钮和输入框复用 `@folio/components/styles`。运行时计算的网格尺寸、坐标、颜色继续使用动态样式。
 
 ## 数据与兼容
 
+云文档使用 Tiptap 与 Yjs 合并正文和标题，网络恢复后自动重连；快照存放在 `data/doc.{room}.bin`，最近 30 个手动版本独立存放在 `data/doc-history.{room}.bin`，恢复前自动备份。浏览器 IndexedDB 按访客 ID 和 room 保存离线草稿，优先清理已同步缓存，未同步草稿不参与自动淘汰；缓存不可用时联网编辑仍可使用。
+
+文档工具栏与 `/思维导图`、`/mindmap`、`/流程图` 支持插入可编辑图块。主题支持双击编辑、Tab 子主题、Enter 同级主题、Shift+Tab 提升层级、折叠、颜色、移动到其他分支、拖动位置、自动整理、缩放和全屏；流程图还支持节点形状与附加连线。每个主题独立同步，随正文保存、撤销和版本恢复。图块最多支持 1000 个主题、32 层，可导入 XMind、导出 SVG / XMind / Markdown 大纲；XMind 只保存层级，流程图附加连线不保留。
+
+整篇 HTML 导出保留导图预览及可编辑数据；整篇 Markdown 使用 `folio-diagram` 数据块保留结构，重新导入 Folio 可继续编辑。Word 导出将导图转为静态图片，无法生成图片时明确提示并降级为文字大纲。打印使用完整的静态 SVG 预览，不受当前画布缩放或平移影响。文档布局参考 Jiange 与飞书，图块交互借鉴语雀的文档内编辑方式。
+
+文档支持 Markdown、HTML、TXT 与 DOCX 导入导出，以及浏览器打印 / 保存 PDF。导入会确认替换正文，复杂 Word 排版可能降级；Word 导出支持嵌入 PNG/JPEG/GIF，WebP 和外链图片等不支持项会提示。评论为带引用文字的文档讨论，版本恢复保留当前评论。最近文档仅记录在当前浏览器；此版本继续采用访客链接协作，尚未实施账号与私有文档权限整改。
+
 原版 UI 协议由 `workspace/api.ts` 适配。旧格式房间首次打开时转换为快照，保留原数据；单元格写入检查版本，避免旧值静默覆盖。行列结构操作同步更新公式及图表引用，无法解析的公式拒绝修改；删除行列前自动保存历史版本。XLSX 导入替换工作簿，操作前会确认。复杂 Excel 互操作和离线合并仍存在未覆盖边界。服务端重启后刷新页面恢复实时连接。
 
-`data/`、构建产物和缓存不提交。新房间初始化为空白工作簿。示例仅作为本地房间数据保存在 `data/examples.bin`，开发时访问 <http://localhost:5173/?room=examples>，生产服务访问 <http://localhost:3001/?room=examples>。该文件不入 Git，部署到其他机器时需自行复制；已有房间不会被重新初始化。
+`data/`、构建产物和缓存不提交。新房间初始化为空白工作簿。本机提供 12 份独立示例：6 份电子表格（咖啡经营、旅行分摊、杂货库存、产品迭代、阅读学习、书市活动，共 18 张工作表）与 6 份云文档（摄影展策划、骑行研究、CSV 技术方案、写作练习、周末手账、社区共创纪要），包含公式、图表、表格、任务、代码和可编辑导图。入口已加入本机浏览器的工作台；也可直接打开 [经营分析表格](http://localhost:5173/?room=sample-coffee-v2) 或 [摄影展策划文档](http://localhost:5173/?room=sample-exhibition-v2&tool=doc)。
+
+示例文件位于 `data/sample-*-v2.bin` 和 `data/doc.sample-*-v2.bin`。本机的 `data/generate-examples.mjs` 可重新生成缺失示例，不覆盖已有房间；`data/import-examples.html` 用于导入当前浏览器的资源索引，开发时通过 Vite 的 `/@fs/<仓库绝对路径>/data/import-examples.html` 访问。示例、生成器与索引均属于本地数据，不进入源码或构建产物；部署到其他机器时需自行复制房间文件，浏览器资源索引需另行导入。
 
 ## 来源与许可
+
+云文档布局参考 Jiange 的 `design/screenshots/cloud-doc.png`；文档页面为 Folio 独立实现，富文本编辑采用 Tiptap，格式转换复用 Jiange `@zseven-w/doc-sdk`。
 
 UI 与 SDK 来源于 [Jiange](https://github.com/ZSeven-W/jiange)，Copyright (c) 2026 ZSeven-W，移植提交 `5a25ef5d0cc5cfc72a0ac628f2199968b6c8e94c`。许可保留在 [UI LICENSE](packages/ui/LICENSE) 和 [第三方许可](THIRD_PARTY_LICENSE.txt)。应用 UI 个人和非商业使用免费，商业使用需取得原作者授权；SDK 的免费商用条款不自动覆盖 UI。
 
 `packages/ui/SOURCE.json` 保留上游提交和原始集成文件基线，用于来源追溯；当前代码已独立定制。更新上游时逐项审阅并合并差异，避免覆盖本地实现。
+
+通用控件统一由 [`@folio/components`](packages/components/README.md) 导出；文档、表格、资源工作台等业务界面由 `@folio/ui` 导出。新增前端包可直接依赖组件包，无需引入编辑器或工作簿引擎。

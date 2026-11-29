@@ -1,9 +1,9 @@
-import { subtleButton, formButton } from "./ui/control-styles";
+import { subtleButton, formButton } from "@folio/components/styles";
 
 import { ApiError, type DocMeta, type Role } from "../lib/api";
-import { X } from "./icons";
-import { HelpIcon } from "./resource-icons";
-import { Select } from "./select";
+import { X } from "@folio/components/icons";
+import { HelpIcon } from "@folio/components/resource-icons";
+import { Select } from "@folio/components/select";
 import type { RefObject } from "react";
 
 export type ContentPermissionKey = "copyMinRole" | "downloadMinRole" | "commentMinRole";

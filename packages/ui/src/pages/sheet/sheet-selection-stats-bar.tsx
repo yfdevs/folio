@@ -1,7 +1,7 @@
-import { DialogSurface } from "../../components/ui/dialog-motion";
+import { DialogSurface } from "@folio/components/dialog";
 import { useEffect, useRef, useState } from "react";
-import { SurfacePortal } from "../../components/ui/dialog-motion";
-import { Check, ChevronUp, Copy } from "../../components/icons";
+import { SurfacePortal } from "@folio/components/dialog";
+import { Check, ChevronUp, Copy } from "@folio/components/icons";
 
 import {
   formatSheetStatNumber,
@@ -112,7 +112,7 @@ export function SheetSelectionStatsBar({ stats }: { stats: SheetSelectionStats }
         onClick={toggleOpen}
         className={`inline-flex h-6 items-center gap-2 rounded px-2 text-[11px] transition-colors ${
           open
-            ? "bg-[#eef3ff] text-[#3370ff]"
+            ? "bg-ui-accent-soft text-ui-accent"
             : "text-[#4e5969] hover:bg-[#f2f3f5] hover:text-[#1f2329]"
         }`}
       >
@@ -129,7 +129,7 @@ export function SheetSelectionStatsBar({ stats }: { stats: SheetSelectionStats }
         })}
         <ChevronUp
           size={12}
-          className={`shrink-0 text-[#8f959e] transition-transform ${open ? "rotate-180 text-[#3370ff]" : ""}`}
+          className={`shrink-0 text-[#8f959e] transition-transform ${open ? "rotate-180 text-ui-accent" : ""}`}
           aria-hidden
         />
       </button>
@@ -172,7 +172,7 @@ export function SheetSelectionStatsBar({ stats }: { stats: SheetSelectionStats }
                       <span
                         className={`grid size-3.5 shrink-0 place-items-center rounded border ${
                           isPinned
-                            ? "border-[#3370ff] bg-[#3370ff] text-white"
+                            ? "border-ui-accent bg-ui-accent text-white"
                             : "border-[#c9cdd4] bg-white text-transparent"
                         }`}
                       >
@@ -186,7 +186,7 @@ export function SheetSelectionStatsBar({ stats }: { stats: SheetSelectionStats }
                       onClick={() => void handleCopy(meta.key)}
                       aria-label={"复制" + String(meta.label)}
                       title={rawVal === null ? undefined : "点击复制数值"}
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium tabular-nums text-[#1f2329] hover:bg-[#e8efff] hover:text-[#3370ff] disabled:cursor-default disabled:text-[#bbbfc4] disabled:hover:bg-transparent"
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium tabular-nums text-[#1f2329] hover:bg-ui-accent-soft hover:text-ui-accent disabled:cursor-default disabled:text-[#bbbfc4] disabled:hover:bg-transparent"
                     >
                       {isCopied ? (
                         <span className="text-[11px] text-[#00b42a]">{"已复制"}</span>

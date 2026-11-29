@@ -1,15 +1,15 @@
-import { ViewState } from "./ui/view-state";
-import { DialogBackdrop } from "./ui/dialog-motion";
-import { MenuPresence } from "./ui/menu-motion";
-import { DialogSurface } from "./ui/dialog-motion";
-import { Tooltip } from "./ui/tooltip";
+import { ViewState } from "@folio/components/view-state";
+import { DialogBackdrop } from "@folio/components/dialog";
+import { MenuPresence } from "@folio/components/menu";
+import { DialogSurface } from "@folio/components/dialog";
+import { Tooltip } from "@folio/components/tooltip";
 import {
   subtleButton,
   formButton,
   inputControl,
   secondaryButton,
   primaryButton,
-} from "./ui/control-styles";
+} from "@folio/components/styles";
 import { useEffect, useLayoutEffect, useId, useRef, useState, type RefObject } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -30,9 +30,9 @@ import {
   HelpIcon,
   LinkIcon,
   SettingIcon,
-} from "./resource-icons";
-import { Select } from "./select";
-import { Check, FolderTree, Lock, QrCode, Users, X } from "./icons";
+} from "@folio/components/resource-icons";
+import { Select } from "@folio/components/select";
+import { Check, FolderTree, Lock, QrCode, Users, X } from "@folio/components/icons";
 
 import { putLinkPassword } from "../lib/share-password-api";
 import { ShareQRCode, verifiedDirectShareUrl, verifiedShareUrl } from "./share-link";
@@ -925,7 +925,7 @@ export function ShareDialog({
                           await docsApi.setInheritance(meta.id, next, userId);
                         }, "invite");
                       }}
-                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${info.data.inheritParentAcl ? "bg-primary" : "bg-black/20 dark:bg-white/25"}`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${info.data.inheritParentAcl ? "bg-primary" : "bg-black/20"}`}
                     >
                       <span
                         className={`inline-block size-4 transform rounded-full bg-white shadow transition-transform ${info.data.inheritParentAcl ? "translate-x-4" : "translate-x-0.5"}`}
@@ -944,7 +944,7 @@ export function ShareDialog({
                 <div className="px-4 pb-6 pt-7">
                   <p className="mb-4 font-medium">{"链接分享"}</p>
                   <div className="flex items-center gap-3">
-                    <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-[#1456f0] text-white">
+                    <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-ui-accent text-white">
                       <BuildingIcon className="size-[15px]" />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -1007,7 +1007,7 @@ export function ShareDialog({
                           {"访问密码（提取码）"}
                         </span>
                         <span
-                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${hasLinkPassword ? "bg-primary/10 text-primary" : "bg-black/5 text-subtle dark:bg-white/10"}`}
+                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${hasLinkPassword ? "bg-primary/10 text-primary" : "bg-black/5 text-subtle"}`}
                         >
                           {hasLinkPassword ? "已设置访问密码" : "未设置"}
                         </span>

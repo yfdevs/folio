@@ -1,9 +1,9 @@
-import { ColorPalette } from "../../components/ui/color-palette";
-import { cn } from "../../lib/utils";
-import { Tooltip } from "../../components/ui/tooltip";
-import { ColorToolIcon } from "../../components/ui/color-tool-icon";
+import { ColorPalette } from "@folio/components/color-palette";
+import { cn } from "@folio/components/utils";
+import { Tooltip } from "@folio/components/tooltip";
+import { ColorToolIcon } from "@folio/components/color-tool-icon";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { MenuPortal } from "../../components/ui/menu-motion";
+import { MenuPortal } from "@folio/components/menu";
 import type { SheetCellStyle, SheetNumFmt, SheetWorksheet } from "../../lib/api";
 
 import {
@@ -56,20 +56,19 @@ import {
   Tag,
   Trash2,
   Undo2,
-} from "../../components/icons";
+} from "@folio/components/icons";
 import { blue, slate, red, green } from "@radix-ui/colors";
+import { menuPanel, menuItem, selectedControl } from "@folio/components/styles";
 import {
   toolbarIcon,
+  toolbarColorControl,
   toolbarRowButton,
   toolbarUtilityIcon,
   compactToolbarUtilityIcon,
   selectedToolbarControl,
   toolbarAction,
-  menuPanel,
-  menuItem,
-  selectedControl,
-} from "../../components/ui/control-styles";
-import { navigateMenu } from "../../components/ui/menu-keyboard";
+} from "../../components/editor-control-styles";
+import { navigateMenu } from "@folio/components/menu-keyboard";
 import type { SheetPanelMode } from "./sheet-panels";
 
 const BORDER_COLORS = [slate.slate8, slate.slate12, blue.blue9, red.red9, green.green9];
@@ -216,6 +215,32 @@ export function SheetTabsBar({
   const containerRef = useRef<HTMLDivElement>(null);
   const tabMenuRef = useRef<HTMLDivElement>(null);
   const tabTriggerRef = useRef<HTMLElement | SVGSVGElement | null>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const allSheetsRef = useRef<HTMLDivElement>(null);
+  const [tabsOverflow, setTabsOverflow] = useState(false);
+  useLayoutEffect(() => {
+    const tabs = tabsRef.current;
+    if (!tabs) return;
+    const measure = () => {
+      // Measure the capacity without the optional trigger, preventing width feedback loops.
+      const reserved = tabsOverflow
+        ? (allSheetsRef.current?.getBoundingClientRect().width ?? 28) + 4
+        : 0;
+      const overflow = tabs.scrollWidth > tabs.clientWidth + reserved + 1;
+      setTabsOverflow(overflow);
+      if (!overflow) setListOpen(false);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(tabs);
+    if (containerRef.current) observer?.observe(containerRef.current);
+    for (const child of tabs.children) observer?.observe(child);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [sheets, canEdit, tabsOverflow]);
   const toolbarToggleLabel = toolbarCollapsed ? "展开工具栏" : "收起工具栏";
   const [tabMenuPos, setTabMenuPos] = useState({ left: 0, top: 0 });
 
@@ -267,10 +292,10 @@ export function SheetTabsBar({
   return (
     <div
       ref={containerRef}
-      className="relative flex h-[34px] min-w-0 shrink-0 items-center gap-1 border-b border-ui-border bg-ui-canvas/70 px-3"
+      className="relative flex h-[34px] min-w-0 shrink-0 items-center gap-1 border-b border-ui-border bg-ui-canvas/70 pl-1 pr-2"
       data-sheet-tabs
     >
-      <div className="relative shrink-0">
+      <div ref={allSheetsRef} hidden={!tabsOverflow} className="relative shrink-0">
         <Tooltip title={"所有工作表"}>
           <button
             type="button"
@@ -307,6 +332,7 @@ export function SheetTabsBar({
                   key={s.id}
                   type="button"
                   role="menuitemradio"
+                  title={s.title}
                   aria-checked={s.id === activeSheetId}
                   onClick={() => {
                     onSelectSheet(s.id);
@@ -335,6 +361,7 @@ export function SheetTabsBar({
       </div>
 
       <div
+        ref={tabsRef}
         role="tablist"
         aria-label="工作表"
         className="mobile-scroll-x flex min-w-0 flex-1 items-center gap-0.5 whitespace-nowrap"
@@ -344,7 +371,7 @@ export function SheetTabsBar({
           return (
             <div key={ws.id} className="relative shrink-0">
               <div
-                className={`group flex h-7 min-w-24 max-w-60 items-center rounded-md border px-1 text-xs transition-colors duration-150 ease-out motion-reduce:transition-none ${active ? "border-[var(--blue-7)] bg-[var(--blue-3)] text-[var(--blue-11)]" : "border-transparent text-[var(--slate-11)] hover:border-[var(--slate-6)] hover:bg-[var(--slate-3)]"}`}
+                className={`group flex h-7 min-w-24 max-w-60 items-center rounded-md border px-1 text-xs transition-colors duration-150 ease-out motion-reduce:transition-none ${active ? "border-ui-accent/25 bg-ui-accent-soft text-ui-accent-strong" : "border-transparent text-[var(--slate-11)] hover:border-[var(--slate-6)] hover:bg-[var(--slate-3)]"}`}
               >
                 <button
                   type="button"
@@ -546,6 +573,7 @@ export interface SheetToolbarProps {
   canUndo: boolean;
   canRedo: boolean;
   formatBrushActive: boolean;
+  formatBrushContinuous?: boolean;
   activeStyle: SheetCellStyle;
   isMerged: boolean;
   filterEnabled: boolean;
@@ -559,7 +587,7 @@ export interface SheetToolbarProps {
   onDuplicate?: () => void;
   onUndo: () => void;
   onRedo: () => void;
-  onToggleFormatBrush: () => void;
+  onToggleFormatBrush: (continuous?: boolean) => void;
   onClearFormat: () => void;
   onStylePatch: (patch: Partial<SheetCellStyle>) => void;
   onToggleBorder?: () => void;
@@ -645,6 +673,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
     canUndo,
     canRedo,
     formatBrushActive,
+    formatBrushContinuous,
     activeStyle,
     isMerged,
     filterEnabled,
@@ -783,7 +812,10 @@ export function SheetToolbar(props: SheetToolbarProps) {
           disabled={disabled}
           onClick={onClick}
           data-sheet-tool={dataAttr}
-          className={cn(toolbarIcon, (active || expanded) && selectedToolbarControl)}
+          className={cn(
+            colorMenu ? toolbarColorControl : toolbarIcon,
+            (colorMenu ? expanded : active) && selectedToolbarControl,
+          )}
         >
           {children}
         </button>
@@ -798,6 +830,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
     onClick: (e: React.MouseEvent<HTMLElement>) => void,
     children: React.ReactNode,
     dataAttr?: string,
+    onDoubleClick?: () => void,
   ) => (
     <button
       type="button"
@@ -805,6 +838,16 @@ export function SheetToolbar(props: SheetToolbarProps) {
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
+      onDoubleClick={onDoubleClick}
+      aria-pressed={dataAttr === "format-brush" ? active : undefined}
+      data-format-brush-mode={
+        dataAttr === "format-brush" && active
+          ? formatBrushContinuous
+            ? "continuous"
+            : "once"
+          : undefined
+      }
+      title={dataAttr === "format-brush" ? "单击刷一次，双击连续刷，Esc 退出" : undefined}
       data-sheet-tool={dataAttr}
       aria-haspopup={["菜单", "插入", "冻结"].includes(label) ? "menu" : undefined}
       aria-expanded={
@@ -846,7 +889,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
           ref={menuRef}
           role="menu"
           data-sheet-toolbar-menu="file"
-          style={{ left: pos.left, top: pos.top, width: pos.width }}
+          data-menu-anchor-top={openMenu.rect.top}
+          data-menu-anchor-bottom={openMenu.rect.bottom}
+          style={{ left: openMenu.rect.left, top: pos.top, width: pos.width }}
           className={`${baseMenuCls} text-[13px]`}
         >
           {canEdit && (
@@ -943,7 +988,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
           ref={menuRef}
           role="menu"
           data-sheet-toolbar-menu="insert"
-          style={{ left: pos.left, top: pos.top, width: pos.width }}
+          data-menu-anchor-top={openMenu.rect.top}
+          data-menu-anchor-bottom={openMenu.rect.bottom}
+          style={{ left: openMenu.rect.left, top: pos.top, width: pos.width }}
           className={`${baseMenuCls} text-[13px]`}
         >
           <button
@@ -1027,7 +1074,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
           ref={menuRef}
           role="menu"
           data-sheet-toolbar-menu="font"
-          style={{ left: pos.left, top: pos.top, width: pos.width }}
+          data-menu-anchor-top={openMenu.rect.top}
+          data-menu-anchor-bottom={openMenu.rect.bottom}
+          style={{ left: openMenu.rect.left, top: pos.top, width: pos.width }}
           className={`${baseMenuCls} text-[12px]`}
         >
           <button
@@ -1072,7 +1121,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
           ref={menuRef}
           role="menu"
           data-sheet-toolbar-menu="size"
-          style={{ left: pos.left, top: pos.top, width: pos.width }}
+          data-menu-anchor-top={openMenu.rect.top}
+          data-menu-anchor-bottom={openMenu.rect.bottom}
+          style={{ left: openMenu.rect.left, top: pos.top, width: pos.width }}
           className={`${baseMenuCls} text-[12px]`}
         >
           {FONT_SIZES.map((sz) => (
@@ -1102,7 +1153,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
           role="menu"
           aria-label={"边框样式"}
           data-sheet-toolbar-menu="border"
-          style={{ left: pos.left, top: pos.top, width: pos.width }}
+          data-menu-anchor-top={openMenu.rect.top}
+          data-menu-anchor-bottom={openMenu.rect.bottom}
+          style={{ left: openMenu.rect.left, top: pos.top, width: pos.width }}
           className={`${baseMenuCls} text-[12px]`}
         >
           <div>
@@ -1156,6 +1209,8 @@ export function SheetToolbar(props: SheetToolbarProps) {
           role="dialog"
           aria-label={isFont ? "字体颜色" : "单元格填充"}
           data-sheet-toolbar-menu={openMenu.id}
+          data-menu-anchor-top={openMenu.rect.top}
+          data-menu-anchor-bottom={openMenu.rect.bottom}
           style={{ left: pos.left, top: pos.top, width: pos.width }}
           className={menuPanel}
         >
@@ -1175,7 +1230,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
           ref={menuRef}
           role="menu"
           data-sheet-toolbar-menu="numfmt"
-          style={{ left: pos.left, top: pos.top, width: pos.width }}
+          data-menu-anchor-top={openMenu.rect.top}
+          data-menu-anchor-bottom={openMenu.rect.bottom}
+          style={{ left: openMenu.rect.left, top: pos.top, width: pos.width }}
           className={`${baseMenuCls} text-[12px]`}
         >
           {NUM_FORMATS.map((fmt) => (
@@ -1204,7 +1261,9 @@ export function SheetToolbar(props: SheetToolbarProps) {
           ref={menuRef}
           role="menu"
           data-sheet-toolbar-menu="freeze"
-          style={{ left: pos.left, top: pos.top, width: pos.width }}
+          data-menu-anchor-top={openMenu.rect.top}
+          data-menu-anchor-bottom={openMenu.rect.bottom}
+          style={{ left: openMenu.rect.left, top: pos.top, width: pos.width }}
           className={`${baseMenuCls} text-[12px]`}
         >
           <button
@@ -1298,9 +1357,12 @@ export function SheetToolbar(props: SheetToolbarProps) {
             "格式刷",
             formatBrushActive,
             !canEdit,
-            onToggleFormatBrush,
+            (event) => {
+              if (event.detail < 2) onToggleFormatBrush();
+            },
             <Brush size={18} />,
             "format-brush",
+            () => onToggleFormatBrush(true),
           )}
           {labeledBtn(
             "清除格式",
@@ -1389,7 +1451,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               !!activeStyle.bold,
               !canEdit,
               () => onStylePatch({ bold: !activeStyle.bold }),
-              <SheetFormatBold size={20} />,
+              <SheetFormatBold size={18} />,
               "bold",
             )}
             {iconBtn(
@@ -1397,7 +1459,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               !!activeStyle.italic,
               !canEdit,
               () => onStylePatch({ italic: !activeStyle.italic }),
-              <SheetFormatItalic size={20} />,
+              <SheetFormatItalic size={18} />,
               "italic",
             )}
             {iconBtn(
@@ -1405,7 +1467,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               !!activeStyle.underline,
               !canEdit,
               () => onStylePatch({ underline: !activeStyle.underline }),
-              <SheetFormatUnderline size={20} />,
+              <SheetFormatUnderline size={18} />,
               "underline",
             )}
             {iconBtn(
@@ -1413,7 +1475,7 @@ export function SheetToolbar(props: SheetToolbarProps) {
               !!activeStyle.strike,
               !canEdit,
               () => onStylePatch({ strike: !activeStyle.strike }),
-              <SheetFormatStrikethrough size={20} />,
+              <SheetFormatStrikethrough size={18} />,
               "strike",
             )}
             {iconBtn(

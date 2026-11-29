@@ -9,6 +9,7 @@
     "typecheck": "vp exec tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@folio/components": "workspace:*",
     "@folio/core": "workspace:*",
     "@folio/ui": "workspace:*",
     "@tanstack/react-query": "^5.108.4",

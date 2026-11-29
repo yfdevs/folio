@@ -21,12 +21,12 @@ import { evaluateSheetConditionalFormat, isSheetCellProtected } from "./sheet-ru
 import type { EvaluatedSheetMap, FormulaRefHighlight } from "./workbook-engine";
 
 const COL_HEADER_BG: RGBA = [0.961, 0.965, 0.969, 1]; // #f5f6f7
-const HEADER_ACTIVE_BG: RGBA = [230 / 255, 244 / 255, 1, 1]; // #e6f4ff
+const HEADER_ACTIVE_BG: RGBA = [238 / 255, 244 / 255, 232 / 255, 1]; // #eef4e8
 const HEADER_BORDER: RGBA = [0.871, 0.878, 0.89, 1]; // #dee0e3
 const GRID_LINE: RGBA = [0.871, 0.878, 0.89, 1]; // #dee0e3 (Feishu crisp hairline)
-const FREEZE_LINE: RGBA = [0.62, 0.718, 0.961, 1]; // #9eb7f5
-const SEL_FILL: RGBA = [230 / 255, 244 / 255, 1, 1]; // #e6f4ff
-const FOCUS_BLUE: RGBA = [22 / 255, 119 / 255, 1, 1]; // #1677ff
+const FREEZE_LINE: RGBA = [179 / 255, 200 / 255, 162 / 255, 1]; // #b3c8a2
+const SEL_FILL: RGBA = [238 / 255, 244 / 255, 232 / 255, 1]; // #eef4e8
+const FOCUS_ACCENT: RGBA = [76 / 255, 109 / 255, 63 / 255, 1]; // #4c6d3f
 const PROTECTED_BG: RGBA = [0.98, 0.984, 0.988, 1]; // #fafbfc
 const WHITE: RGBA = [1, 1, 1, 1];
 
@@ -43,7 +43,6 @@ type CellMetadata = {
 type BorderLine = Parameters<InstanceBatch["pushLine"]>[0];
 
 export interface SheetGpuGridLayerProps {
-  dark?: boolean;
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
   activeSheet: SheetWorksheet;
   visibleRows: readonly number[];
@@ -135,13 +134,13 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
     if (!surface || !canvas || !scrollEl) return;
 
     const p = propsRef.current;
-    const canvasBg = p.dark ? cssColorToRGBA("#18191b") : WHITE;
-    const headerBg = p.dark ? cssColorToRGBA("#212225") : COL_HEADER_BG;
-    const activeBg = p.dark ? cssColorToRGBA("#172f4a") : HEADER_ACTIVE_BG;
-    const gridLine = p.dark ? cssColorToRGBA("#34363a") : GRID_LINE;
-    const headerBorder = p.dark ? cssColorToRGBA("#34363a") : HEADER_BORDER;
-    const selectionFill = p.dark ? cssColorToRGBA("#172f4a") : SEL_FILL;
-    const protectedBg = p.dark ? cssColorToRGBA("#212225") : PROTECTED_BG;
+    const canvasBg = WHITE;
+    const headerBg = COL_HEADER_BG;
+    const activeBg = HEADER_ACTIVE_BG;
+    const gridLine = GRID_LINE;
+    const headerBorder = HEADER_BORDER;
+    const selectionFill = SEL_FILL;
+    const protectedBg = PROTECTED_BG;
     const viewW = Math.max(1, Math.floor(scrollEl.clientWidth));
     const viewH = Math.max(1, Math.floor(scrollEl.clientHeight));
     const dpr =
@@ -264,7 +263,6 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
           p.activeSheet.protectedRanges,
           p.userId,
           p.role,
-          p.dark,
         ],
         () => {
           const style = cell?.style;
@@ -405,24 +403,24 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
           bottom = snap(y + h);
         const thickness = Math.max(1, Math.round(2 * dpr)) / dpr;
         if (isFocus || rowIdx === selB.top)
-          overlay.pushRect({ x: left, y: top, w: right - left, h: thickness, fill: FOCUS_BLUE });
+          overlay.pushRect({ x: left, y: top, w: right - left, h: thickness, fill: FOCUS_ACCENT });
         if (isFocus || rowIdx === selB.bottom)
           overlay.pushRect({
             x: left,
             y: bottom - thickness,
             w: right - left,
             h: thickness,
-            fill: FOCUS_BLUE,
+            fill: FOCUS_ACCENT,
           });
         if (isFocus || colIdx === selB.left)
-          overlay.pushRect({ x: left, y: top, w: thickness, h: bottom - top, fill: FOCUS_BLUE });
+          overlay.pushRect({ x: left, y: top, w: thickness, h: bottom - top, fill: FOCUS_ACCENT });
         if (isFocus || colIdx === selB.right)
           overlay.pushRect({
             x: right - thickness,
             y: top,
             w: thickness,
             h: bottom - top,
-            fill: FOCUS_BLUE,
+            fill: FOCUS_ACCENT,
           });
       }
     };
@@ -815,7 +813,6 @@ export function SheetGpuGridLayer(props: SheetGpuGridLayerProps) {
     drawNow();
   }, [
     drawNow,
-    props.dark,
     props.userId,
     props.role,
     props.rowHeaderWidth,

@@ -1,7 +1,7 @@
-import { ViewState } from "../components/ui/view-state";
+import { ViewState } from "@folio/components/view-state";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Database, FileSpreadsheet, FileText, Presentation, ClipboardList, Network as BoardIcon, ChevronDown, ChevronRight, Network, RefreshCw, X } from "../components/icons";
+import { Database, FileSpreadsheet, FileText, Presentation, ClipboardList, Network as BoardIcon, ChevronDown, ChevronRight, Network, RefreshCw, X } from "@folio/components/icons";
 import { navigateDocumentHash } from "../editor/block-handle";
 
 import { DocumentReferenceGraph } from "./document-reference-graph";
@@ -202,15 +202,15 @@ export function DocumentReferencesPanel({ id, userId, title, kind = "doc", docTy
   if (hideWhenEmpty && !hasReferences && !graphOpen) {
     return <section ref={marker} aria-hidden="true" className="h-px overflow-hidden print:hidden" />;
   }
-  return <section ref={marker} aria-label={("文档引用")} data-document-references className="group/references mt-6 rounded-md bg-[#F5F6F7] px-4 pb-4 pt-1 text-[14px] text-[#1F2329] dark:bg-hover dark:text-foreground print:hidden" onCopy={(event) => { if (!allowCopy) event.preventDefault(); }} onCut={(event) => { if (!allowCopy) event.preventDefault(); }}>
-    <div className="flex min-h-12 items-center gap-2 border-b border-[#DEE0E3] dark:border-border">
+  return <section ref={marker} aria-label={("文档引用")} data-document-references className="group/references mt-6 rounded-md bg-[#F5F6F7] px-4 pb-4 pt-1 text-[14px] text-[#1F2329] print:hidden" onCopy={(event) => { if (!allowCopy) event.preventDefault(); }} onCut={(event) => { if (!allowCopy) event.preventDefault(); }}>
+    <div className="flex min-h-12 items-center gap-2 border-b border-[#DEE0E3]">
       <div role="tablist" aria-label={("文档引用分类")} className="flex shrink-0" onKeyDown={(event) => { if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return; event.preventDefault(); const next = event.key === "Home" ? "incoming" : event.key === "End" ? "outgoing" : tab === "incoming" ? "outgoing" : "incoming"; setTab(next); document.getElementById(`${tabId}-${next}`)?.focus(); }}>
       <button type="button" id={`${tabId}-incoming`} role="tab" tabIndex={tab === "incoming" ? 0 : -1} aria-controls={`${tabId}-panel`} aria-selected={tab === "incoming"} onClick={() => setTab("incoming")} className={`relative h-12 shrink-0 px-1 text-[13px] sm:px-2 sm:text-[14px] ${tab === "incoming" ? "font-medium text-[#3370FF] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-[#3370FF]" : "text-foreground"}`}>{data ? ("反向引用 (" + String(data.incoming.length) + ")") : ("反向引用")}</button>
       <button type="button" id={`${tabId}-outgoing`} role="tab" tabIndex={tab === "outgoing" ? 0 : -1} aria-controls={`${tabId}-panel`} aria-selected={tab === "outgoing"} onClick={() => setTab("outgoing")} className={`relative h-12 shrink-0 px-1 text-[13px] sm:ml-5 sm:px-2 sm:text-[14px] ${tab === "outgoing" ? "font-medium text-[#3370FF] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-[#3370FF]" : "text-foreground"}`}>{data ? ("本文引用 (" + String(data.outgoing.length) + ")") : ("本文引用")}</button>
       </div>
-      <button type="button" data-open-reference-graph disabled={!enabled || !data} onClick={() => setGraphOpen(true)} className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded px-1.5 text-[13px] hover:bg-[#E9EBEF] disabled:opacity-40 dark:hover:bg-surface"><Network size={15}/>{("关系图")}</button>
-      <button type="button" aria-label={("刷新文档引用")} title={("刷新")} disabled={!enabled || !visible || query.isFetching} onClick={() => void query.refetch()} className="grid size-7 shrink-0 place-items-center rounded text-[#8F959E] hover:bg-[#E9EBEF] disabled:opacity-40 dark:hover:bg-surface"><RefreshCw size={14}/></button>
-      {onHide && <button type="button" aria-label={("隐藏文档引用")} title={("隐藏")} disabled={hiding} onClick={() => { setHideError(false); setConfirmHide(true); }} className="grid size-7 shrink-0 place-items-center rounded text-[#646A73] hover:bg-[#E9EBEF] disabled:opacity-40 dark:hover:bg-surface"><X size={17}/></button>}
+      <button type="button" data-open-reference-graph disabled={!enabled || !data} onClick={() => setGraphOpen(true)} className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded px-1.5 text-[13px] hover:bg-[#E9EBEF] disabled:opacity-40"><Network size={15}/>{("关系图")}</button>
+      <button type="button" aria-label={("刷新文档引用")} title={("刷新")} disabled={!enabled || !visible || query.isFetching} onClick={() => void query.refetch()} className="grid size-7 shrink-0 place-items-center rounded text-[#8F959E] hover:bg-[#E9EBEF] disabled:opacity-40"><RefreshCw size={14}/></button>
+      {onHide && <button type="button" aria-label={("隐藏文档引用")} title={("隐藏")} disabled={hiding} onClick={() => { setHideError(false); setConfirmHide(true); }} className="grid size-7 shrink-0 place-items-center rounded text-[#646A73] hover:bg-[#E9EBEF] disabled:opacity-40"><X size={17}/></button>}
     </div>
     {!synced && <p className="mt-3 text-[12px] text-[#8F959E]">{("文档尚未同步，引用结果以已保存内容为准。")}</p>}
     {visible && (query.isFetching || query.isPending) && <ViewState variant="loading" layout="inline" title="正在加载文档引用…" />}
@@ -220,26 +220,26 @@ export function DocumentReferencesPanel({ id, userId, title, kind = "doc", docTy
         const itemHref = referenceNodeHref(item);
         const kindInfo = referenceKindMeta(item.kind, item.docType);
         const showKindPill = (item.kind && item.kind !== "doc") || item.docType === "board";
-        return <div key={item.id} className="rounded-md hover:bg-[#E9EBEF] dark:hover:bg-surface" data-reference-incoming-item={item.id}>
+        return <div key={item.id} className="rounded-md hover:bg-[#E9EBEF]" data-reference-incoming-item={item.id}>
           <div className="flex min-w-0 items-center">
             <button type="button" aria-label={expanded.has(item.id) ? ("收起" + String(item.title || ("未命名文档")) + "的引用位置") : ("展开" + String(item.title || ("未命名文档")) + "的引用位置")} aria-expanded={expanded.has(item.id)} onClick={() => toggle(item.id)} className="grid size-8 shrink-0 place-items-center text-[#8F959E]">{expanded.has(item.id) ? <ChevronDown size={14}/> : <ChevronRight size={14}/>}</button>
             <ReferenceKindIcon kind={item.kind} docType={item.docType} />
             <a href={itemHref} onClick={(event) => open(event, itemHref)} className="min-w-0 truncate py-2 pl-1.5 pr-2 text-[#3370FF] hover:underline">{item.title.trim() || ("未命名文档")}</a>
-            {showKindPill && <span className="shrink-0 rounded bg-black/5 px-1.5 py-0.5 text-[11px] text-[#646A73] dark:bg-white/10 dark:text-muted-foreground">{kindInfo.short}</span>}
-            {item.relationKind === "embed" && <span className="ml-1 shrink-0 rounded bg-[#EEF2FF] px-1.5 py-0.5 text-[11px] font-medium text-[#5B4CE6] dark:bg-indigo-500/20 dark:text-indigo-300">{("内嵌")}</span>}
+            {showKindPill && <span className="shrink-0 rounded bg-black/5 px-1.5 py-0.5 text-[11px] text-[#646A73]">{kindInfo.short}</span>}
+            {item.relationKind === "embed" && <span className="ml-1 shrink-0 rounded bg-[#EEF2FF] px-1.5 py-0.5 text-[11px] font-medium text-[#5B4CE6]">{("内嵌")}</span>}
           </div>
-          {expanded.has(item.id) && <div className="pb-2 pl-12 pr-2">{item.contexts?.map((context) => { const href = referenceContextHref(item, context.block); return <a key={context.block} href={href} onClick={(event) => open(event, href)} className="block truncate rounded px-2 py-1 text-[12px] text-[#646A73] hover:bg-[#E5EDFF] hover:text-[#1456F0] dark:hover:bg-hover">• {context.text || ("查看引用位置")}</a>; })}</div>}
+          {expanded.has(item.id) && <div className="pb-2 pl-12 pr-2">{item.contexts?.map((context) => { const href = referenceContextHref(item, context.block); return <a key={context.block} href={href} onClick={(event) => open(event, href)} className="block truncate rounded px-2 py-1 text-[12px] text-[#646A73] hover:bg-[#E5EDFF] hover:text-[#1456F0]">• {context.text || ("查看引用位置")}</a>; })}</div>}
         </div>;
       }))}
       {tab === "outgoing" && (data.outgoing.length === 0 ? <ViewState variant="empty" layout="inline" title="暂无本文引用" /> : data.outgoing.map((item) => {
         const href = referenceNodeHref(item);
         const kindInfo = referenceKindMeta(item.kind, item.docType);
         const showKindPill = (item.kind && item.kind !== "doc") || item.docType === "board";
-        return <div key={item.id} className="flex items-center gap-1.5 rounded-md px-8 hover:bg-[#E9EBEF] dark:hover:bg-surface" data-reference-outgoing-item={item.id}>
+        return <div key={item.id} className="flex items-center gap-1.5 rounded-md px-8 hover:bg-[#E9EBEF]" data-reference-outgoing-item={item.id}>
           <ReferenceKindIcon kind={item.kind} docType={item.docType} />
           <a href={href} onClick={(event) => open(event, href)} className="min-w-0 truncate py-2 text-[#3370FF] hover:underline">{item.title.trim() || ("未命名文档")}</a>
-          {showKindPill && <span className="shrink-0 rounded bg-black/5 px-1.5 py-0.5 text-[11px] text-[#646A73] dark:bg-white/10 dark:text-muted-foreground">{kindInfo.short}</span>}
-          {item.relationKind === "embed" && <span className="ml-1 shrink-0 rounded bg-[#EEF2FF] px-1.5 py-0.5 text-[11px] font-medium text-[#5B4CE6] dark:bg-indigo-500/20 dark:text-indigo-300">{("内嵌")}</span>}
+          {showKindPill && <span className="shrink-0 rounded bg-black/5 px-1.5 py-0.5 text-[11px] text-[#646A73]">{kindInfo.short}</span>}
+          {item.relationKind === "embed" && <span className="ml-1 shrink-0 rounded bg-[#EEF2FF] px-1.5 py-0.5 text-[11px] font-medium text-[#5B4CE6]">{("内嵌")}</span>}
         </div>;
       }))}
     </div>}

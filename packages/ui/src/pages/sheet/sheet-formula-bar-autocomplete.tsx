@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
-import { MenuPortal } from "../../components/ui/menu-motion";
-import { cn } from "../../lib/utils";
-import { menuItem, menuPanel, selectedControl } from "../../components/ui/control-styles";
+import { MenuPortal } from "@folio/components/menu";
+import { cn } from "@folio/components/utils";
+import { menuItem, menuPanel, selectedControl } from "@folio/components/styles";
 
 import {
   FORMULA_CATEGORY_LABELS,
@@ -72,6 +72,7 @@ export function SheetFormulaBarAutocomplete({
         role="listbox"
         aria-label={"公式自动补全"}
         data-sheet-formula-autocomplete
+        data-menu-sizing="panel"
         style={{ left, top, width }}
         onMouseDown={(e) => e.preventDefault()}
         onPointerDown={(e) => e.preventDefault()}

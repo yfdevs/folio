@@ -1,22 +1,27 @@
+import { StarterTemplatePicker } from "../../components/starter-template-picker";
+import { SheetTemplatePreview } from "./sheet-template-preview";
+import { ResourceSaveStatus } from "../../components/resource-save-status";
+import { ResourceHeader, resourceTitleControl, resourceHeaderAction } from "../../components/resource-header";
+import { useFormatPainter } from "./use-format-painter";
 import { createCellPresentationCache } from "./sheet-cell-presentation";
-import { ViewState } from "../../components/ui/view-state";
-import { PanelIconButton } from "../../components/ui/panel-icon-button";
-import { Select } from "../../components/select";
+import { ViewState } from "@folio/components/view-state";
+import { IconButton } from "@folio/components/icon-button";
+import { Select } from "@folio/components/select";
 import { createSelectionScheduler, sameSelectionPoint } from "./sheet-selection-scheduler";
 import { SheetDropdownDialog } from "./sheet-dropdown-dialog";
 import { SheetCellComponent } from "./sheet-cell-component";
 import { dropdownColor, dropdownValues, replaceValidationRange } from "./sheet-dropdown-model";
 import { SheetAxisMenu, autoAxisSize, type AxisMenuTarget, type AxisMenuAction } from "./sheet-axis-menu";
-import { navigateMenu } from "../../components/ui/menu-keyboard";
+import { navigateMenu } from "@folio/components/menu-keyboard";
 import { SheetVirtualRows } from "./sheet-virtual-rows";
 import { SheetPanelDrawer } from "./sheet-panel-drawer";
-import { DialogBackdrop } from "../../components/ui/dialog-motion";
-import { MenuPresence } from "../../components/ui/menu-motion";
-import { DialogPresence, DialogSurface } from "../../components/ui/dialog-motion";
-import { inputControl, primaryButton, formButton, menuItem } from "../../components/ui/control-styles";
+import { DialogBackdrop } from "@folio/components/dialog";
+import { MenuPresence } from "@folio/components/menu";
+import { DialogPresence, DialogSurface } from "@folio/components/dialog";
+import { inputControl, primaryButton, formButton, menuItem } from "@folio/components/styles";
 import { SheetFunctionMenu } from "./sheet-function-menu";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { MenuPortal } from "../../components/ui/menu-motion";
+import { MenuPortal } from "@folio/components/menu";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SheetDefinedName } from "@zseven-w/sheet-sdk/types";
 import {
@@ -53,12 +58,11 @@ import { colorFor } from "../../lib/presence";
 import { Avatar } from "../../components/brand";
 import { ShareDialog } from "../../components/share-dialog";
 import { DocumentWatermark } from "../../components/document-watermark";
-import { SheetColorIcon } from "../../components/resource-icons";
-import { ask, askText } from "../../components/ui/ask";
+import { ask, askText } from "@folio/components/confirm-dialog";
 import { ResourceTypeNotice } from "../resource-type-notice";
 import { ResourceReferencesButton } from "../resource-references-button";
 import { canCopyContent, canDownloadDocument } from "../document-copy";
-import { Plus, Minus, Check, ChevronDown, ChevronRight, Clock, Columns3, Eraser, Filter, History, Home, Lock, MessageSquare, SheetMore, Pin, Printer, Rows3, Search, Share2, Tag, X } from "../../components/icons";
+import { Plus, Minus, Check, ChevronDown, ChevronRight, Clock, Columns3, Eraser, Filter, History, Lock, MessageSquare, SheetMore, Pin, Printer, Rows3, Search, Share2, Tag, X } from "@folio/components/icons";
 import { columnName, pointKey, selected, selectionBounds, sheetAddress, type SheetPoint, type SheetSelection } from "@zseven-w/sheet-sdk/grid";
 import { formatTSV, parseTSV } from "@zseven-w/sheet-sdk/tsv";
 import {
@@ -199,7 +203,7 @@ function splitFormulaSegments(
   return out.length > 0 ? out : [{ text: formula, color: null }];
 }
 
-export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId: number; me: Me; onGlobalSearch?: () => void; onEditName?: () => void }) {
+export function SheetPage({ sheetId, me, onGlobalSearch, onEditName, onOpenDocument, onOpenWorkspace, onTitleChange, onTrashResource, canManageResource }: { sheetId: number; me: Me; onGlobalSearch?: () => void; onEditName?: () => void; onOpenDocument?: () => void; onOpenWorkspace?: () => void; onTitleChange?: (title: string) => void; onTrashResource?: () => void; canManageResource?: boolean }) {
   
   const qc = useQueryClient();
   const userId = me.user.id;
@@ -298,9 +302,10 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
 
   useEffect(() => {
     if (meta.data?.kind === "sheet") {
+      onTitleChange?.(meta.data.title);
       document.title = `${meta.data.title.trim() || ("未命名表格")} - Folio`;
     }
-  }, [meta.data?.kind, meta.data?.title]);
+  }, [meta.data?.kind, meta.data?.title, onTitleChange]);
 
   const [activeSheetId, setActiveSheetId] = useState<number>(0);
   const [selection, setSelection] = useState<SheetSelection>({ anchor: { row: 0, col: 0 }, focus: { row: 0, col: 0 } });
@@ -329,31 +334,9 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState("");
   const [replaceText, setReplaceText] = useState("");
-  const [formatBrush, setFormatBrush] = useState<SheetCellStyle | null>(null);
+  const [resourceDeleted, setResourceDeleted] = useState(false);
   const [templateHidden, setTemplateHidden] = useState(false);
-  const [templateQuery, setTemplateQuery] = useState("");
   const [zoom, setZoom] = useState(100);
-  const [appearance, setAppearance] = useState(() => {
-    try {
-      const saved = localStorage.getItem("folio-appearance");
-      return saved === "dark" || saved === "light" ? saved : "system";
-    } catch {
-      return "system";
-    }
-  });
-  const [darkAppearance, setDarkAppearance] = useState(() => appearance === "dark" || (appearance === "system" && matchMedia("(prefers-color-scheme: dark)").matches));
-  useEffect(() => {
-    const system = matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      const dark = appearance === "dark" || (appearance === "system" && system.matches);
-      document.documentElement.classList.toggle("dark", dark);
-      setDarkAppearance(dark);
-    };
-    apply();
-    system.addEventListener("change", apply);
-    try { localStorage.setItem("folio-appearance", appearance); } catch { /* Storage may be disabled. */ }
-    return () => system.removeEventListener("change", apply);
-  }, [appearance]);
   const [undoStack, setUndoStack] = useState<UndoEntry[]>([]);
   const [redoStack, setRedoStack] = useState<UndoEntry[]>([]);
   const [collaborators, setCollaborators] = useState<RemoteCollaborator[]>([]);
@@ -507,6 +490,9 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
         );
       }
     };
+    socket.addEventListener("close", event => {
+      if (event.code === 4004) { setResourceDeleted(true); window.dispatchEvent(new Event("folio-resource-status")); }
+    });
     socket.onmessage = (event) => {
       try {
         const msg = JSON.parse(event.data);
@@ -1000,6 +986,8 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
           rowId,
           columnId,
           raw: nextRaw !== undefined ? nextRaw : (cur?.raw ?? ""),
+          ...(resolvedLocalStyle !== undefined ? { style: resolvedLocalStyle } : {}),
+          ...(nextRaw === undefined ? { formatOnly: true } : {}),
           expectedRevision: expectedRev,
         });
         forwardUndo.push({ rowId, columnId, ...(nextRaw !== undefined ? { raw: nextRaw } : {}), ...(resolvedLocalStyle !== undefined ? { style: resolvedLocalStyle } : {}) });
@@ -1158,6 +1146,20 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
     },
     [activeSheet, canEdit, role, sheetId, userId, applyLocalWriteResult, qc, workbookQueryKey, workbook.data?.workbookRevision],
   );
+
+  const { painter: formatBrush, activate: toggleFormatBrush, begin: beginFormatBrush } = useFormatPainter({
+    sheet: activeSheet, selection, canEdit, grid: gridRef,
+    startSelection: point => {
+      selectionDragRef.current!.reset(point);
+      selectingRef.current = true;
+      setSelection({ anchor: point, focus: point });
+    },
+    moveSelection: queueSelectionPoint,
+    stopSelection: () => { selectingRef.current = false; selectionDragRef.current!.reset(); },
+    select: next => { selectingRef.current = false; selectionDragRef.current!.reset(next.focus); setSelection(next); },
+    commit: (edits, sheet) => commitCellEdits(edits, { targetSheet: sheet }),
+    onError: setErrorMessage,
+  });
 
   const handleResolveCellConflicts = useCallback(
     async (targets: SheetCellConflict[], choice: "mine" | "theirs" | "anchor") => {
@@ -2048,9 +2050,20 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
   };
 
   const handleApplyTemplate = async (tpl: SheetStarterTemplate) => {
-    if (!activeSheet || !canEdit) return;
-    await commitCellEdits(tpl.cells.map((c) => ({ row: c.row, col: c.col, raw: c.raw, style: c.style })));
+    const live = qc.getQueryData<SheetSnapshot>(workbookQueryKey)?.sheets.find(sheet => sheet.id === activeSheet?.id);
+    if (!live || !canEdit || live.cells.some(cell => cell.raw !== "")) return false;
+    if (!await commitCellEdits(tpl.cells.map(c => ({ row: c.row, col: c.col, raw: c.raw, style: c.style })))) return false;
     setTemplateHidden(true);
+    if (navigator.onLine !== false) {
+      await handleWorksheetPatch(live.id, { title: tpl.name, frozenRows: 1 });
+      for (const [index, size] of tpl.widths.entries()) await handleAxisOp({ op: "resize_col", index, size });
+    }
+    const latest = qc.getQueryData<SheetSnapshot>(workbookQueryKey);
+    if (latest && /^未命名/.test(latest.title) && navigator.onLine !== false) {
+      try { await sheetsApi.renameTitle(sheetId, userId, tpl.name, latest.title, latest.driveRevision); void qc.invalidateQueries({ queryKey: metaQueryKey }); void qc.invalidateQueries({ queryKey: workbookQueryKey }); }
+      catch { setStatusMessage("模板已应用，可手动修改文件名称"); }
+    }
+    return true;
   };
 
   const handleDuplicate = async () => {
@@ -2259,6 +2272,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
   if (meta.isPending) {
     return <ViewState layout="page" title="正在加载电子表格…" />;
   }
+  if (resourceDeleted) return <ViewState layout="page" variant="error" title="表格已移至回收站" description="所有者恢复后可以重新访问。" />;
   if (meta.isError || !meta.data) {
     return <ViewState layout="page" variant="error" title="无法打开该表格" description="表格可能已删除，或你暂无访问权限。" action={<a href="#/" className={`${formButton} border border-ui-border bg-ui-panel text-ui-text hover:border-ui-accent hover:text-ui-accent`}>返回主页</a>} />;
   }
@@ -2273,7 +2287,6 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
   }
 
   const folderCrumbs = (ancestors.data ?? []).filter((item) => item.id !== sheetId);
-  const rootLabel = meta.data.workspaceName || me.workspaces.find((w) => w.id === meta.data.workspaceId)?.name || ("我的文档库");
   const titleText = meta.data.title.trim() || ("未命名表格");
 
   const startResizeCol = (colIndex: number, startX: number) => {
@@ -2449,14 +2462,11 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
   return (
     <div className={`motion-safe:animate-content-enter relative flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-white text-[#1f2329] ${fullscreen ? "fixed inset-0 z-50" : "h-dvh"}`} data-sheet-page={sheetId}>
       {/* Workbook identity, save status and collaboration actions. */}
-      <header data-sheet-header className="flex h-14 min-w-0 shrink-0 items-center gap-2 border-b border-ui-border bg-white pl-14 pr-2 sm:gap-2.5 sm:pr-4 md:pl-3">
-        <button type="button" aria-label={("返回主页")} title={("返回主页")} onClick={() => go("#/")} className="hidden size-8 shrink-0 place-items-center rounded-md text-[#646a73] hover:bg-[#f2f3f5] sm:grid">
-          <Home size={16} />
-        </button>
-        <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50"><SheetColorIcon className="size-5" /></div>
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1 text-[13px] text-ui-muted">
-            {editingTitle && canEdit ? (
+      <ResourceHeader kind="sheet" onHome={() => onOpenWorkspace ? onOpenWorkspace() : go("#/")}
+        profile={<button type="button" aria-label="修改显示名称" title="修改显示名称" onClick={onEditName} disabled={!onEditName} className="inline-flex shrink-0 rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ui-ring">
+          <Avatar name={me.user.name} color={colorFor(me.user.id - 1)} size={28} title={me.user.name} />
+        </button>}
+        title={<>            {editingTitle && canEdit ? (
               <input
                 autoFocus
                 aria-label={("工作簿名称")}
@@ -2478,46 +2488,32 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
                   setTitleDraft(titleText);
                   setEditingTitle(true);
                 }}
-                className="min-w-0 truncate rounded px-1 text-left text-[14px] font-semibold leading-5 text-ui-text outline-none hover:bg-ui-hover focus-visible:outline-2 focus-visible:outline-ui-ring"
+                className={resourceTitleControl}
               >
                 {titleText}
               </button>
             )}
-            <button type="button" aria-label={pinned ? ("取消置顶") : ("置顶")} onClick={() => void togglePin()} className={`grid size-6 shrink-0 place-items-center rounded hover:bg-[#f2f3f5] ${pinned ? "text-[#1677ff]" : "text-[#8f959e]"}`}>
+</>} titleAction={<button type="button" aria-label={pinned ? ("取消置顶") : ("置顶")} onClick={() => void togglePin()} className={`grid size-6 shrink-0 place-items-center rounded hover:bg-[#f2f3f5] ${pinned ? "text-ui-accent" : "text-[#8f959e]"}`}>
               <Pin size={13} />
-            </button>
-          </div>
-          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-1 text-[11px] leading-4 text-ui-muted">
-            <span className="hidden max-w-28 truncate sm:inline">{rootLabel}</span>
-            {folderCrumbs.map(c => <span key={c.id} className="hidden min-w-0 items-center gap-1 lg:inline-flex"><ChevronRight size={11} className="shrink-0 text-ui-border-strong" /><button type="button" onClick={() => go(`#/drive/${c.id}`)} className="max-w-24 truncate hover:text-ui-accent">{c.title}</button></span>)}
-            <span aria-hidden="true" className="hidden text-ui-border-strong sm:inline">·</span>
-            <span
-              role="status"
-              data-sheet-save-status
-              data-sheet-offline-pending={offlinePendingCount > 0 ? offlinePendingCount : undefined}
-              className={`inline-flex min-w-0 items-center gap-1 truncate ${offlinePendingCount > 0 ? "text-[#b25900]" : ""}`}
-            >
-              {savingCount === 0 && offlinePendingCount === 0 && canEdit && <Check size={12} className="shrink-0 text-emerald-600" aria-hidden />}
-              {savingCount > 0
-                ? ("正在保存…")
-                : offlinePendingCount > 0
-                  ? ("离线暂存 " + String(offlinePendingCount) + " 处修改，联网后自动同步")
-                  : canEdit
-                    ? ("修改已保存")
-                    : ("只读权限")}
-            </span>
-            {formatBrush && <span className="truncate rounded bg-[#e6f4ff] px-1.5 text-[#1677ff]">{("格式刷激活：点击单元格应用样式")}</span>}
-          </div>
-        </div>
-
+            </button>}
+        context={<>{folderCrumbs.map(c => <span key={c.id} className="hidden min-w-0 items-center gap-1 xl:inline-flex"><ChevronRight size={10} className="shrink-0 text-ui-muted/60" /><button type="button" onClick={() => go(`#/drive/${c.id}`)} className="max-w-24 truncate hover:text-ui-accent">{c.title}</button></span>)}</>}
+        status={<ResourceSaveStatus
+          state={!canEdit ? "readonly" : offlinePendingCount > 0 ? "offline" : savingCount > 0 ? "saving" : "saved"}
+          description={!canEdit ? "只读权限" : offlinePendingCount > 0 ? `离线暂存 ${offlinePendingCount} 处修改，联网后自动同步` : savingCount > 0 ? "正在保存修改…" : "所有修改已保存"}
+          data-sheet-save-status=""
+          data-sheet-offline-pending={offlinePendingCount > 0 ? offlinePendingCount : undefined}
+        />}
+      >
         {collaborators.length > 0 && (
-          <div className="hidden shrink-0 items-center gap-2 border-r border-ui-border pr-3 lg:flex" aria-label={`在线协作者 ${collaborators.length} 人`}>
+          <div className="mr-1 hidden shrink-0 items-center gap-2 border-r border-ui-border pr-3 lg:flex" aria-label={`在线协作者 ${collaborators.length} 人`}>
             <div className="flex items-center -space-x-1.5">{collaborators.slice(0, 3).map((c) => <Avatar key={c.userId} name={c.name} color={colorFor(c.userId - 1)} size={24} ring title={c.name} />)}</div>
             <span className="text-[11px] tabular-nums text-ui-muted">{collaborators.length} 人协作</span>
           </div>
         )}
 
-        <ResourceReferencesButton id={sheetId} userId={userId} title={titleText || ("未命名电子表格")} kind="sheet" className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs text-ui-muted outline-none transition-colors hover:bg-ui-hover hover:text-ui-accent focus-visible:outline-2 focus-visible:outline-ui-ring" />
+        {onOpenDocument && <button type="button" onClick={onOpenDocument} className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs text-ui-muted hover:bg-ui-hover hover:text-ui-accent">云文档</button>}
+
+        <ResourceReferencesButton id={sheetId} userId={userId} title={titleText || ("未命名电子表格")} kind="sheet" className={resourceHeaderAction} />
 
         <button
           type="button"
@@ -2527,8 +2523,8 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
           onClick={() => handleTogglePanel("versions")}
           className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs outline-none transition-colors focus-visible:outline-2 focus-visible:outline-ui-ring ${
             activePanel === "versions"
-              ? "bg-[#e8efff] font-medium text-[#1677ff]"
-              : "text-[#646a73] hover:bg-[#f2f3f5] hover:text-[#1f2329]"
+              ? "bg-ui-accent-soft font-medium text-ui-accent"
+              : "text-ui-muted hover:bg-ui-hover hover:text-ui-accent"
           }`}
         >
           <History size={15} />
@@ -2542,7 +2538,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
           title={("分享")}
           onClick={() => setShareOpen(true)}
           data-sheet-share
-          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-ui-accent px-2.5 text-xs font-medium text-white outline-none transition-colors hover:bg-[#4096ff] active:bg-ui-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-ring sm:px-3"
+          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-ui-accent px-2.5 text-xs font-medium text-white outline-none transition-colors hover:bg-[var(--app-primary-hover)] active:bg-ui-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-ring sm:px-3"
         >
           <Share2 size={14} />
           <span className="hidden sm:inline">{("分享")}</span>
@@ -2565,15 +2561,13 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
               {canDownload && <button type="button" role="menuitem" data-sheet-print-trigger onClick={() => { setMoreMenuOpen(false); setPrintOpen(true); }} className="flex h-9 w-full items-center gap-2 px-3 text-left hover:bg-[#f2f3f5]"><Printer size={14} />{("打印 / 导出 PDF")}</button>}
               {canDownload && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); void handleDuplicate(); }} className="flex h-9 w-full items-center px-3 text-left hover:bg-[#f2f3f5]">{("创建副本")}</button>}
               <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); handleTogglePanel("versions"); }} className="flex h-9 w-full items-center gap-2 px-3 text-left hover:bg-[#f2f3f5]"><History size={14} />{("历史版本")}</button>
-              {meta.data.role === "manage" && <button type="button" role="menuitem" onClick={() => { setMoreMenuOpen(false); void handleTrash(); }} className="flex h-9 w-full items-center px-3 text-left text-[#d83931] hover:bg-[#fff2f0]">{("移至回收站")}</button>}
+              {(onTrashResource || meta.data.role === "manage") && <button type="button" role="menuitem" disabled={!!onTrashResource && !canManageResource} onClick={() => { setMoreMenuOpen(false); if (onTrashResource) onTrashResource(); else void handleTrash(); }} className="flex h-9 w-full items-center px-3 text-left text-[#d83931] hover:bg-[#fff2f0]">{("移至回收站")}</button>}
             </div>
           )}</MenuPresence>
         </div>
 
-        <button type="button" aria-label="修改显示名称" title="修改显示名称" onClick={onEditName} disabled={!onEditName} className="inline-flex shrink-0 rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ui-ring">
-          <Avatar name={me.user.name} color={colorFor(me.user.id - 1)} size={28} title={me.user.name} />
-        </button>
-      </header>
+
+      </ResourceHeader>
 
       <input
         ref={fileInputRef}
@@ -2614,6 +2608,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
         canUndo={undoStack.length > 0}
         canRedo={redoStack.length > 0}
         formatBrushActive={!!formatBrush}
+        formatBrushContinuous={formatBrush?.mode === "continuous"}
         activeStyle={focusedStyle}
         isMerged={isSelectionMerged}
         filterEnabled={!!activeSheet.filter?.enabled}
@@ -2626,7 +2621,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
         onDuplicate={canDownload ? () => void handleDuplicate() : undefined}
         onUndo={() => void runUndoRedo("undo")}
         onRedo={() => void runUndoRedo("redo")}
-        onToggleFormatBrush={() => setFormatBrush((cur) => (cur ? null : { ...focusedStyle }))}
+        onToggleFormatBrush={toggleFormatBrush}
         onClearFormat={() => void handleClearFormat()}
         onStylePatch={(p) => void handleStylePatch(p)}
         onToggleBorder={() => void handleToggleBorder()}
@@ -2869,7 +2864,6 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
       <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
       <SheetGpuGridLayer
-        dark={darkAppearance}
         scrollContainerRef={gridRef}
         activeSheet={activeSheet}
         visibleRows={visibleRows}
@@ -2918,7 +2912,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
             setFillTarget(null);
           }
         }}
-        className="relative z-[1] min-h-0 min-w-0 flex-1 select-none overflow-auto bg-transparent outline-none"
+        className={`relative z-[1] min-h-0 min-w-0 flex-1 select-none overflow-auto bg-transparent outline-none ${formatBrush ? "sheet-format-painter" : ""}`}
       >
         <div className="relative w-max min-w-full origin-top-left" style={zoom === 100 ? undefined : { zoom: `${zoom}%` }}>
           {/* Column Headers Row */}
@@ -2956,12 +2950,12 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
                   }}
                   className={`group/col relative flex shrink-0 items-center justify-center border-b border-r border-[#dfe2e6] text-[11px] ${
                     activeCol
-                      ? "bg-ui-accent-soft font-medium text-ui-accent-strong shadow-[inset_0_2px_0_#1677ff]"
+                      ? "bg-ui-accent-soft font-medium text-ui-accent-strong shadow-[inset_0_2px_0_var(--app-primary)]"
                       : "bg-[#f5f6f7] text-[#646a73]"
                   } ${cIdx === activeSheet.frozenCols - 1 ? "border-r-2 border-r-[#9eb7f5]" : ""}`}
                 >
                   {colInExpandedOutline && (
-                    <span aria-hidden="true" className="pointer-events-none absolute left-0 right-0 top-0 h-[2px] bg-[#1677ff]/45" />
+                    <span aria-hidden="true" className="pointer-events-none absolute left-0 right-0 top-0 h-[2px] bg-ui-accent/45" />
                   )}
                   {colOutlineAnchors.length > 0 && (
                     <div className="absolute left-1 top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5">
@@ -2979,7 +2973,7 @@ export function SheetPage({ sheetId, me, onGlobalSearch, onEditName }: { sheetId
                             e.stopPropagation();
                             void handleToggleOutlineGroup(grp.id);
                           }}
-                          className="grid size-3.5 place-items-center rounded-[2px] border border-[#c9cdd4] bg-white text-[10px] font-bold leading-none text-[#4b5058] shadow-2xs hover:border-[#1677ff] hover:text-[#1677ff]"
+                          className="grid size-3.5 place-items-center rounded-[2px] border border-[#c9cdd4] bg-white text-[10px] font-bold leading-none text-[#4b5058] shadow-2xs hover:border-ui-accent hover:text-ui-accent"
                         >
                           {grp.collapsed ? <Plus size={11} /> : <Minus size={11} />}
                         </button>
@@ -3005,7 +2999,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                       e.stopPropagation();
                       startResizeCol(cIdx, e.clientX);
                     }}
-                    className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-[#1677ff]/50"
+                    className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-ui-accent/50"
                   />
                 </div>
               );
@@ -3065,10 +3059,10 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                       left: colLeftOffsets[b.left],
                       width: colWidths.slice(b.left, b.right + 1).reduce((sum, width) => sum + width, 0),
                       height: rh,
-                      borderTop: rowIdx === b.top ? "2px solid #1677ff" : undefined,
-                      borderBottom: rowIdx === b.bottom ? "2px solid #1677ff" : undefined,
-                      borderLeft: "2px solid #1677ff",
-                      borderRight: "2px solid #1677ff",
+                      borderTop: rowIdx === b.top ? "2px solid var(--app-primary)" : undefined,
+                      borderBottom: rowIdx === b.bottom ? "2px solid var(--app-primary)" : undefined,
+                      borderLeft: "2px solid var(--app-primary)",
+                      borderRight: "2px solid var(--app-primary)",
                     }}
                   />
                 )}
@@ -3081,12 +3075,12 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                   style={{ width: ROW_HEADER_WIDTH, height: rh }}
                   className={`sticky left-0 z-20 flex shrink-0 items-center justify-center border-b border-r border-[#dfe2e6] text-[11px] ${
                     selection.focus.row === rowIdx
-                      ? "bg-ui-accent-soft font-medium text-ui-accent-strong shadow-[inset_2px_0_0_#1677ff]"
+                      ? "bg-ui-accent-soft font-medium text-ui-accent-strong shadow-[inset_2px_0_0_var(--app-primary)]"
                       : "bg-[#f5f6f7] text-[#8f959e]"
                   }`}
                 >
                   {rowInExpandedOutline && (
-                    <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 top-0 w-[2px] bg-[#1677ff]/45" />
+                    <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 top-0 w-[2px] bg-ui-accent/45" />
                   )}
                   {rowOutlineAnchors.length > 0 && (
                     <div className="absolute left-1 top-1/2 z-10 flex -translate-y-1/2 items-center gap-0.5">
@@ -3104,7 +3098,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                             e.stopPropagation();
                             void handleToggleOutlineGroup(grp.id);
                           }}
-                          className="grid size-3.5 place-items-center rounded-[2px] border border-[#c9cdd4] bg-white text-[10px] font-bold leading-none text-[#4b5058] shadow-2xs hover:border-[#1677ff] hover:text-[#1677ff]"
+                          className="grid size-3.5 place-items-center rounded-[2px] border border-[#c9cdd4] bg-white text-[10px] font-bold leading-none text-[#4b5058] shadow-2xs hover:border-ui-accent hover:text-ui-accent"
                         >
                           {grp.collapsed ? <Plus size={11} /> : <Minus size={11} />}
                         </button>
@@ -3119,7 +3113,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                       e.stopPropagation();
                       startResizeRow(rowIdx, e.clientY);
                     }}
-                    className="absolute bottom-0 left-0 h-1 w-full cursor-row-resize hover:bg-[#1677ff]/50"
+                    className="absolute bottom-0 left-0 h-1 w-full cursor-row-resize hover:bg-ui-accent/50"
                   />
                 </div>
 
@@ -3194,19 +3188,14 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                   const showFillHandle = canEdit && !editing && rowIdx === b.bottom && colIdx === b.right;
 
                   const effectiveBg = condStyle?.bg || style.bg;
-                  const rawColor = condStyle?.color || style.color || "#1f2329";
-                  const selectedDarkCell = darkAppearance && isSel && !isFocus;
-                  const effectiveColor = darkAppearance && (!effectiveBg || selectedDarkCell)
-                    ? (["#1f2329", "#000000", "#000", "black"].includes(rawColor)
-                      ? "#e8eaed" : `color-mix(in srgb, ${rawColor} 65%, #ffffff)`)
-                    : rawColor;
+                  const effectiveColor = condStyle?.color || style.color || "#1f2329";
                   const effectiveBold = !!(condStyle?.bold || style.bold);
 
                   const cellBg = refHighlight
                     ? `${refHighlight.color}12`
                     : isSel && !isFocus && mergeInfo?.kind !== "master"
-                      ? (darkAppearance ? "#172f4a" : "#e6f4ff")
-                      : effectiveBg || (darkAppearance ? "#18191b" : protState.blocked ? "#fafbfc" : "#ffffff");
+                      ? "#eef4e8"
+                      : effectiveBg || (protState.blocked ? "#fafbfc" : "#ffffff");
 
                   // Sticky panes are composited independently from the fixed GPU
                   // canvas. Keep fills and outlines with their DOM text whenever
@@ -3236,10 +3225,10 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                           style={{
                             width: mergedW,
                             height: mergedH,
-                            borderTop: isFocus || rowIdx === b.top ? "2px solid #1677ff" : undefined,
-                            borderBottom: isFocus || cellBottom === b.bottom ? "2px solid #1677ff" : undefined,
-                            borderLeft: isFocus || colIdx === b.left ? "2px solid #1677ff" : undefined,
-                            borderRight: isFocus || cellRight === b.right ? "2px solid #1677ff" : undefined,
+                            borderTop: isFocus || rowIdx === b.top ? "2px solid var(--app-primary)" : undefined,
+                            borderBottom: isFocus || cellBottom === b.bottom ? "2px solid var(--app-primary)" : undefined,
+                            borderLeft: isFocus || colIdx === b.left ? "2px solid var(--app-primary)" : undefined,
+                            borderRight: isFocus || cellRight === b.right ? "2px solid var(--app-primary)" : undefined,
                           }}
                         />
                       )}
@@ -3272,12 +3261,8 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                           if (editing) {
                             void commitActiveEdit();
                           }
-                          if (formatBrush && canEdit) {
-                            const brush = formatBrush;
-                            setFormatBrush(null);
-                            void commitCellEdits([{ row: rowIdx, col: colIdx, style: brush }]);
-                            setSelection({ anchor: point, focus: point });
-                            gridRef.current?.focus();
+                          if (beginFormatBrush(point, e.pointerId)) {
+                            gridRef.current?.focus({ preventScroll: true });
                             return;
                           }
                           setStatusMessage("");
@@ -3299,7 +3284,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                           }
                         }}
                         onDoubleClick={() => {
-                          if (canEdit) beginEdit(point, undefined, "cell");
+                          if (canEdit && !formatBrush) beginEdit(point, undefined, "cell");
                         }}
                         onContextMenu={(e) => {
                           e.preventDefault();
@@ -3327,7 +3312,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                           <span
                             aria-hidden="true"
                             data-sheet-merged-selection-fill
-                            className="pointer-events-none absolute z-0 bg-[#1677ff]/10"
+                            className="pointer-events-none absolute z-0 bg-ui-accent/10"
                             style={{
                               left: colWidths.slice(colIdx, Math.max(colIdx, b.left)).reduce((sum, width) => sum + width, 0),
                               top: rowHeights.slice(rowIdx, Math.max(rowIdx, b.top)).reduce((sum, height) => sum + height, 0),
@@ -3414,7 +3399,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                               if (editing?.source === "cell") void commitActiveEdit();
                             }}
                             style={{ width: mergedW, height: mergedH }}
-                            className="absolute left-0 top-0 z-[2] select-text border-2 border-[#1677ff] bg-white px-1 text-[12px] text-[#1f2329] outline-none"
+                            className="absolute left-0 top-0 z-[2] select-text border-2 border-ui-accent bg-white px-1 text-[12px] text-[#1f2329] outline-none"
                           />
                         ) : visualCond?.component ? (
                           <SheetCellComponent
@@ -3523,7 +3508,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                                 setSelection({ anchor: point, focus: point });
                                 setDropdownCell(current => current && current.sheetId === activeSheet.id && current.row === rowIdx && current.col === colIdx ? null : { sheetId: activeSheet.id, row: rowIdx, col: colIdx });
                               }}
-                              className={`absolute right-0.5 top-1/2 z-10 size-5 -translate-y-1/2 cursor-pointer p-0.5 outline-none transition-colors duration-100 hover:text-[#4096ff] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring ${isDropdownOpen ? "rotate-180 text-[#4096ff]" : "text-[#8f959e]"}`}
+                              className={`absolute right-0.5 top-1/2 z-10 size-5 -translate-y-1/2 cursor-pointer p-0.5 outline-none transition-colors duration-100 hover:text-[var(--app-primary-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring ${isDropdownOpen ? "rotate-180 text-[var(--app-primary-hover)]" : "text-[#8f959e]"}`}
                             />
                             <MenuPresence>{isDropdownOpen && (
                               <div
@@ -3532,7 +3517,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                                 aria-label="下拉选项"
                                 data-sheet-dropdown-menu={key}
                                 onPointerDown={(evMenu) => evMenu.stopPropagation()}
-                                className="ui-menu absolute left-0 top-full z-50 mt-0.5 max-h-48 min-w-[120px] overflow-y-auto bg-ui-panel"
+                                className="ui-menu absolute left-0 top-full z-50 mt-0.5 max-h-48 w-max min-w-[min(132px,calc(100dvw-16px))] max-w-[min(240px,calc(100dvw-16px))] overflow-y-auto bg-ui-panel"
                               >
                                 {(dropdownRule.options ?? []).map((opt) => {
                                   const isSelected = dropdownValues(cell?.raw ?? "", dropdownRule).includes(opt);
@@ -3543,6 +3528,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                                       type="button"
                                       role="option"
                                       aria-selected={isSelected}
+                                      title={opt}
                                       data-sheet-dropdown-option={opt}
                                       disabled={dropdownSaving}
                                       onClick={async () => {
@@ -3594,7 +3580,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
                               fillingRef.current = true;
                               setFillTarget(current => sameSelectionPoint(current, point) ? current : point);
                             }}
-                            className="absolute -bottom-[3px] -right-[3px] z-20 size-2 cursor-crosshair border border-white bg-[#1677ff]"
+                            className="absolute -bottom-[3px] -right-[3px] z-20 size-2 cursor-crosshair border border-white bg-ui-accent"
                           />
                         )}
                       </div>
@@ -3638,7 +3624,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
       </div>
       </div>
 
-      <SheetPanelDrawer open={!!activePanel} wide={activePanel === "pivot"} onClose={() => setActivePanel(null)}>
+      <SheetPanelDrawer open={!!activePanel} onClose={() => setActivePanel(null)}>
         {activePanel && (
             <SheetSidePanel
               sheetId={sheetId}
@@ -3688,101 +3674,24 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
       </SheetPanelDrawer>
       </div>
 
-      {/* Empty-sheet Floating Feishu Template Gallery */}
-      {canEdit && !hasAnyContent && !templateHidden && (() => {
-        const q = templateQuery.trim().toLowerCase();
-        const filteredTemplates = q
-          ? SHEET_STARTER_TEMPLATES.filter((tpl) => (tpl.name).toLowerCase().includes(q) || (tpl.tag).toLowerCase().includes(q))
-          : SHEET_STARTER_TEMPLATES;
-        return (
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-12 z-20 flex justify-center px-3 sm:px-4"
-            data-sheet-templates
-          >
-            <div className="pointer-events-auto max-h-[55dvh] w-full max-w-[660px] overflow-y-auto rounded-xl bg-white/95 p-3 shadow-sm backdrop-blur-[2px] sm:max-h-none sm:overflow-visible sm:bg-white/90 sm:shadow-none">
-              <div className="mb-3 flex items-center justify-between gap-2 sm:gap-3">
-                <div className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-[#dee0e3] bg-white px-2.5 text-[12px] text-[#8f959e] focus-within:border-[#1677ff] sm:w-64 sm:flex-none">
-                  <Search size={13} className="shrink-0" />
-                  <input
-                    value={templateQuery}
-                    onChange={(e) => setTemplateQuery(e.target.value)}
-                    placeholder={("输入关键词搜索模板")}
-                    aria-label={("输入关键词搜索模板")}
-                    className="w-full bg-transparent text-[#1f2329] outline-none placeholder:text-[#8f959e]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setTemplateHidden(true)}
-                  className="shrink-0 rounded px-2 py-1 text-[12px] text-[#646a73] hover:bg-[#f2f3f5] hover:text-[#1f2329]"
-                >
-                  {("隐藏")}
-                </button>
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {filteredTemplates.map((tpl, idx) => {
-                  const accent = idx === 0 ? "#4e83fd" : idx === 1 ? "#f7b500" : "#34c759";
-                  const headers = tpl.cells.filter((c) => c.row === 0).slice(0, 3);
-                  const previewRows = [1, 2, 3];
-                  return (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => void handleApplyTemplate(tpl)}
-                      className="group flex flex-col rounded-xl border border-[#e5e6eb] bg-white p-3 text-left shadow-[0_4px_16px_rgba(31,35,41,0.06)] transition-all hover:-translate-y-0.5 hover:border-[#1677ff] hover:shadow-[0_6px_20px_rgba(51,112,255,0.12)]"
-                    >
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="truncate text-[13px] font-medium text-[#1f2329] group-hover:text-[#1677ff]">{(tpl.name)}</span>
-                        <span className="shrink-0 rounded bg-[#f2f3f5] px-1.5 py-0.5 text-[10px] text-[#646a73]">{(tpl.tag)}</span>
-                      </div>
-                      <div className="overflow-hidden rounded-md border border-[#eceef2] bg-[#fafbfc]">
-                        <div className="grid grid-cols-3 gap-px px-1.5 py-1 text-[8px] font-medium text-white" style={{ backgroundColor: accent }}>
-                          {headers.map((h, hi) => (
-                            <span key={hi} className="truncate">{h.raw}</span>
-                          ))}
-                        </div>
-                        {previewRows.map((r) => (
-                          <div key={r} className="grid grid-cols-3 gap-1 border-t border-[#eff0f1] bg-white px-1.5 py-1">
-                            {[0, 1, 2].map((c) => (
-                              <span
-                                key={c}
-                                className="h-1.5 rounded-full"
-                                style={{
-                                  width: c === 0 ? "85%" : c === 1 ? "62%" : "70%",
-                                  backgroundColor: r === 1 && c === 0 ? "#d0d7e2" : "#e5e6eb",
-                                }}
-                              />
-                            ))}
-                          </div>
-                        ))}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      <StarterTemplatePicker
+        open={canEdit && !hasAnyContent && !templateHidden}
+        kind="sheet" templates={SHEET_STARTER_TEMPLATES}
+        preview={template => <SheetTemplatePreview template={template} />}
+        onApply={handleApplyTemplate} onClose={() => setTemplateHidden(true)}
+      />
 
       {/* Bottom Status & Aggregation Bar */}
       <footer data-sheet-footer className="flex h-8 min-w-0 shrink-0 items-center justify-between gap-2 border-t border-ui-border bg-ui-panel px-3 text-[11px] text-ui-muted">
-        <span role={errorMessage ? "alert" : undefined} className={`min-w-0 truncate ${errorMessage ? "text-[#d83931]" : statusMessage ? "text-[#1677ff]" : ""}`}>
+        <span role={errorMessage ? "alert" : undefined} className={`min-w-0 truncate ${errorMessage ? "text-[#d83931]" : statusMessage ? "text-ui-accent" : ""}`}>
           {errorMessage || statusMessage || `${activeSheet.title} · ${activeSheet.rows.length} 行 × ${activeSheet.columns.length} 列`}
         </span>
         <div className="flex min-w-0 items-center gap-2">
           {selectionSummary && <div className="mobile-scroll-x min-w-0"><SheetSelectionStatsBar stats={selectionSummary} /></div>}
-          <Select
-            ariaLabel="外观"
-            value={appearance}
-            onChange={setAppearance}
-            options={[{ value: "light", label: "浅色" }, { value: "dark", label: "深色" }, { value: "system", label: "跟随系统" }]}
-            className="h-6 min-w-0 shrink-0 gap-1 border-transparent bg-transparent px-1 text-[11px]"
-          />
           <div className="flex shrink-0 items-center gap-0.5 border-l border-ui-border pl-1">
-            <PanelIconButton aria-label="缩小" disabled={zoom <= 75} onClick={() => setZoom(z => Math.max(75, z - 25))}><Minus /></PanelIconButton>
+            <IconButton aria-label="缩小" disabled={zoom <= 75} onClick={() => setZoom(z => Math.max(75, z - 25))}><Minus /></IconButton>
             <button type="button" aria-label="恢复到 100% 缩放" title="恢复到 100% 缩放" onClick={() => setZoom(100)} className="h-6 min-w-10 rounded px-1 tabular-nums hover:bg-ui-hover focus-visible:outline-2 focus-visible:outline-ui-ring">{zoom}%</button>
-            <PanelIconButton aria-label="放大" disabled={zoom >= 150} onClick={() => setZoom(z => Math.min(150, z + 25))}><Plus /></PanelIconButton>
+            <IconButton aria-label="放大" disabled={zoom >= 150} onClick={() => setZoom(z => Math.min(150, z + 25))}><Plus /></IconButton>
           </div>
         </div>
       </footer>
@@ -3881,7 +3790,7 @@ onPointerDown={event=>event.stopPropagation()} onKeyDown={event=>{if(event.key==
             }}
             className="flex h-8 w-full items-center gap-2 px-3 text-left hover:bg-[#f2f3f5]"
           >
-            <Clock size={14} className="text-[#1677ff]" />
+            <Clock size={14} className="text-ui-accent" />
             <span>{("查看单元格修改记录")}</span>
           </button>
           {canComment && (

@@ -1,4 +1,4 @@
-import { PanelIconButton } from "../../components/ui/panel-icon-button";
+import { IconButton } from "@folio/components/icon-button";
 import {
   panelSection,
   subtleButton,
@@ -6,9 +6,9 @@ import {
   inputControl,
   primaryButton,
   secondaryButton,
-} from "../../components/ui/control-styles";
+} from "@folio/components/styles";
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Plus, Sparkles, TableProperties, Trash2 } from "../../components/icons";
+import { BarChart3, Plus, Sparkles, TableProperties, Trash2 } from "@folio/components/icons";
 import type {
   SheetChart,
   SheetChartType,
@@ -19,7 +19,7 @@ import type {
   SheetWorksheet,
 } from "../../lib/api";
 
-import { Select } from "../../components/select";
+import { Select } from "@folio/components/select";
 import { parseRangeInput, type EvaluatedSheetMap } from "./workbook-engine";
 import { formatSheetRectA1, makeRuleId, type SheetRect } from "./sheet-rules";
 import {
@@ -296,7 +296,7 @@ export function SheetChartsPanel({
                 </p>
               </button>
               {canEdit && (
-                <PanelIconButton
+                <IconButton
                   danger
                   type="button"
                   aria-label={"删除图表"}
@@ -306,7 +306,7 @@ export function SheetChartsPanel({
                   }}
                 >
                   <Trash2 size={18} />
-                </PanelIconButton>
+                </IconButton>
               )}
             </div>
           ))
@@ -685,14 +685,14 @@ export function SheetPivotPanel({
                     menuMinWidth={88}
                   />
                   {values.length > 1 && (
-                    <PanelIconButton
+                    <IconButton
                       danger
                       type="button"
                       aria-label={"删除指标"}
                       onClick={() => setValues((prev) => prev.filter((_, i) => i !== vi))}
                     >
                       <Trash2 size={18} />
-                    </PanelIconButton>
+                    </IconButton>
                   )}
                 </div>
               ))}
@@ -783,7 +783,7 @@ export function SheetPivotPanel({
                   {previewResult.rowTotalHeaders.map((h, i) => (
                     <th
                       key={`th-${i}`}
-                      className="border-b border-[#dee0e3] bg-[#e1eaff] px-2 py-1 text-right font-semibold whitespace-nowrap"
+                      className="border-b border-[#dee0e3] bg-ui-accent-soft px-2 py-1 text-right font-semibold whitespace-nowrap"
                     >
                       {h}
                     </th>
@@ -880,7 +880,7 @@ export function SheetPivotPanel({
                 <p className="text-[11px] text-[#8f959e]">{formatSheetRectA1(pv)}</p>
               </button>
               {canEdit && (
-                <PanelIconButton
+                <IconButton
                   danger
                   type="button"
                   aria-label={"删除透视表"}
@@ -890,7 +890,7 @@ export function SheetPivotPanel({
                   }}
                 >
                   <Trash2 size={18} />
-                </PanelIconButton>
+                </IconButton>
               )}
             </div>
           ))

@@ -1,5 +1,6 @@
+import { SegmentedControl } from "@folio/components/segmented-control";
 import { dropdownColor, replaceValidationRange } from "./sheet-dropdown-model";
-import { PanelIconButton } from "../../components/ui/panel-icon-button";
+import { IconButton } from "@folio/components/icon-button";
 import {
   panelSection,
   panelRuleCard,
@@ -7,7 +8,7 @@ import {
   formButton,
   inputControl,
   primaryButton,
-} from "../../components/ui/control-styles";
+} from "@folio/components/styles";
 import { useState } from "react";
 import type {
   Role,
@@ -25,7 +26,7 @@ import type {
 import type { SheetDefinedName } from "@zseven-w/sheet-sdk/types";
 import type { SheetVersionMeta } from "../../lib/sheet-history-api";
 
-import { Select } from "../../components/select";
+import { Select } from "@folio/components/select";
 import { sheetAddress, type SheetPoint } from "@zseven-w/sheet-sdk/grid";
 import {
   BarChart3,
@@ -43,7 +44,7 @@ import {
   Trash2,
   X,
   ListChecks,
-} from "../../components/icons";
+} from "@folio/components/icons";
 import {
   buildColorScaleRule,
   buildDataBarRule,
@@ -409,67 +410,34 @@ export function SheetSidePanel({
             {activeSheet.title} · {rangeLabel}
           </p>
         </div>
-        <PanelIconButton aria-label="关闭侧边栏" data-sheet-panel-close onClick={onClose}>
+        <IconButton aria-label="关闭侧边栏" data-sheet-panel-close onClick={onClose}>
           <X size={18} />
-        </PanelIconButton>
+        </IconButton>
       </div>
       <div className="shrink-0 border-b border-ui-border bg-ui-canvas/60 px-3 py-1.5">
-        <div
-          role="tablist"
-          aria-label="侧栏功能"
-          className="grid min-w-0 grid-cols-5 items-center gap-x-1 gap-y-0.5"
-          onKeyDown={(event) => {
-            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-            event.preventDefault();
-            event.stopPropagation();
-            const tabs = [
-              ...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
-            ];
-            const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
-            const next =
-              event.key === "Home"
-                ? 0
-                : event.key === "End"
-                  ? tabs.length - 1
-                  : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
-            tabs[next]?.focus();
-            tabs[next]?.click();
-          }}
-        >
-          {(
-            [
-              { id: "charts", label: "图表", icon: <BarChart3 size={16} /> },
-              { id: "pivot", label: "透视", icon: <TableProperties size={16} /> },
-              { id: "validation", label: "验证", icon: <ListChecks size={16} /> },
-              { id: "condfmt", label: "条件", icon: <Sparkles size={16} /> },
-              { id: "protect", label: "保护", icon: <Lock size={16} /> },
-              { id: "comments", label: "评论", icon: <MessageSquare size={16} /> },
-              { id: "names", label: "名称", icon: <Tag size={16} /> },
-              { id: "versions", label: "版本", icon: <History size={16} /> },
-              { id: "cell-history", label: "记录", icon: <Clock size={16} /> },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              data-sheet-panel-tab={tab.id}
-              role="tab"
-              id={`sheet-panel-${tab.id}-tab`}
-              aria-selected={mode === tab.id}
-              aria-controls="sheet-panel-content"
-              tabIndex={mode === tab.id ? 0 : -1}
-              onClick={() => onChangeMode(tab.id)}
-              className={`inline-flex h-6 min-w-0 items-center justify-center gap-1 rounded px-0.5 text-[11px] outline-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-ring [&_svg]:size-3.5 ${
-                mode === tab.id
-                  ? "bg-ui-accent-soft font-medium text-ui-accent"
-                  : "text-[#646a73] hover:bg-[#f2f3f5]"
-              }`}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="侧栏功能"
+          value={mode}
+          onChange={onChangeMode}
+          columns={5}
+          idPrefix="sheet-panel"
+          panelId="sheet-panel-content"
+          options={[
+            { value: "charts", label: "图表", icon: <BarChart3 size={14} /> },
+            { value: "pivot", label: "透视", icon: <TableProperties size={14} /> },
+            { value: "validation", label: "验证", icon: <ListChecks size={14} /> },
+            { value: "condfmt", label: "条件", icon: <Sparkles size={14} /> },
+            { value: "protect", label: "保护", icon: <Lock size={14} /> },
+            { value: "comments", label: "评论", icon: <MessageSquare size={14} /> },
+            { value: "names", label: "名称", icon: <Tag size={14} /> },
+            { value: "versions", label: "版本", icon: <History size={14} /> },
+            { value: "cell-history", label: "记录", icon: <Clock size={14} /> },
+          ].map((option) => ({
+            ...option,
+            value: option.value as SheetPanelMode,
+            dataAttr: { "data-sheet-panel-tab": option.value },
+          }))}
+        />
       </div>
 
       {/* Body */}
@@ -631,12 +599,9 @@ export function SheetSidePanel({
                       </button>
                       <div className="flex items-center gap-1">
                         {canEdit && r.type === "list" && onEditDropdown && (
-                          <PanelIconButton
-                            aria-label="编辑下拉选项"
-                            onClick={() => onEditDropdown(r)}
-                          >
+                          <IconButton aria-label="编辑下拉选项" onClick={() => onEditDropdown(r)}>
                             <Pencil />
-                          </PanelIconButton>
+                          </IconButton>
                         )}
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] ${r.strict ? "bg-[#fff1f0] text-[#cf1322]" : "bg-[#fff7e6] text-[#d46b08]"}`}
@@ -644,7 +609,7 @@ export function SheetSidePanel({
                           {r.strict ? "严格" : "警告"}
                         </span>
                         {canEdit && (
-                          <PanelIconButton
+                          <IconButton
                             danger
                             type="button"
                             aria-label={"删除规则"}
@@ -655,7 +620,7 @@ export function SheetSidePanel({
                             }
                           >
                             <Trash2 size={18} />
-                          </PanelIconButton>
+                          </IconButton>
                         )}
                       </div>
                     </div>
@@ -772,26 +737,71 @@ export function SheetSidePanel({
 
                     <div className="space-y-1.5">
                       <span className="block text-[11px] text-[#646a73]">{"高亮样式"}</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {COND_FMT_PRESETS.map((preset) => (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            data-sheet-cf-preset={preset.id}
-                            onClick={() => {
-                              setCfPresetId(preset.id);
-                              setCfBold(!!preset.bold);
-                            }}
-                            style={{ backgroundColor: preset.bg, color: preset.color }}
-                            className={`rounded border px-2 py-1 text-[11px] font-medium ${
-                              cfPresetId === preset.id
-                                ? "ring-2 ring-[#3370ff] ring-offset-1"
-                                : "border-black/10"
-                            }`}
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
+                      <div
+                        role="radiogroup"
+                        aria-label="高亮样式"
+                        className="grid grid-cols-2 gap-1.5"
+                      >
+                        {COND_FMT_PRESETS.map((preset, index) => {
+                          const selected = cfPresetId === preset.id;
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              aria-label={preset.label}
+                              tabIndex={selected ? 0 : -1}
+                              data-sheet-cf-preset={preset.id}
+                              onClick={() => {
+                                setCfPresetId(preset.id);
+                                setCfBold(!!preset.bold);
+                              }}
+                              onKeyDown={(event) => {
+                                const offsets: Record<string, number> = {
+                                  ArrowRight: 1,
+                                  ArrowLeft: -1,
+                                  ArrowDown: 2,
+                                  ArrowUp: -2,
+                                };
+                                let next = index;
+                                if (event.key === "Home") next = 0;
+                                else if (event.key === "End") next = COND_FMT_PRESETS.length - 1;
+                                else if (event.key in offsets)
+                                  next =
+                                    (index + offsets[event.key] + COND_FMT_PRESETS.length) %
+                                    COND_FMT_PRESETS.length;
+                                else return;
+                                event.preventDefault();
+                                const option =
+                                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                                    '[role="radio"]',
+                                  )[next];
+                                option?.focus({ preventScroll: true });
+                                option?.click();
+                              }}
+                              className={`flex min-w-0 items-center gap-2 rounded-md border p-2 text-left text-[11px] outline-none transition-colors focus-visible:outline-2 focus-visible:outline-ui-ring ${selected ? "border-ui-accent/50 bg-ui-accent-soft/40 text-ui-accent-strong" : "border-ui-border bg-ui-panel text-ui-muted hover:border-ui-accent/30 hover:bg-ui-hover"}`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="grid h-7 w-9 shrink-0 place-items-center rounded border border-black/5 text-[13px]"
+                                style={{
+                                  backgroundColor: preset.bg,
+                                  color: preset.color,
+                                  fontWeight: (selected ? cfBold : preset.bold) ? 600 : 400,
+                                }}
+                              >
+                                Aa
+                              </span>
+                              <span className="min-w-0 flex-1 truncate">{preset.label}</span>
+                              <Check
+                                size={13}
+                                aria-hidden
+                                className={`shrink-0 text-ui-accent ${selected ? "opacity-100" : "opacity-0"}`}
+                              />
+                            </button>
+                          );
+                        })}
                       </div>
                       <label className="flex cursor-pointer items-center gap-2 pt-1 text-[12px] text-[#1f2329]">
                         <input
@@ -837,7 +847,7 @@ export function SheetSidePanel({
                           onClick={() => setCfDataBarPreset(preset.id)}
                           className={`flex flex-col gap-1 rounded-md border bg-white p-2 text-left transition-colors ${
                             cfDataBarPreset === preset.id
-                              ? "border-ui-border-strong ring-2 ring-[#3370ff]/25"
+                              ? "border-ui-border-strong ring-2 ring-ui-accent/25"
                               : "border-[#dee0e3] hover:border-[#bbbfc4]"
                           }`}
                         >
@@ -873,7 +883,7 @@ export function SheetSidePanel({
                           onClick={() => setCfColorScalePreset(preset.id)}
                           className={`flex w-full items-center justify-between gap-2 rounded-md border bg-white px-2.5 py-2 text-left transition-colors ${
                             cfColorScalePreset === preset.id
-                              ? "border-ui-border-strong ring-2 ring-[#3370ff]/25"
+                              ? "border-ui-border-strong ring-2 ring-ui-accent/25"
                               : "border-[#dee0e3] hover:border-[#bbbfc4]"
                           }`}
                         >
@@ -963,7 +973,7 @@ export function SheetSidePanel({
                             </span>
                           )}
                           {canEdit && (
-                            <PanelIconButton
+                            <IconButton
                               danger
                               type="button"
                               aria-label={"删除规则"}
@@ -974,7 +984,7 @@ export function SheetSidePanel({
                               }
                             >
                               <Trash2 size={18} />
-                            </PanelIconButton>
+                            </IconButton>
                           )}
                         </div>
                       </div>
@@ -1095,7 +1105,7 @@ export function SheetSidePanel({
                         <span>{formatSheetRectA1(r)}</span>
                       </button>
                       {isManager && (
-                        <PanelIconButton
+                        <IconButton
                           danger
                           type="button"
                           aria-label={"解除保护"}
@@ -1106,7 +1116,7 @@ export function SheetSidePanel({
                           }
                         >
                           <Trash2 size={18} />
-                        </PanelIconButton>
+                        </IconButton>
                       )}
                     </div>
                     <p className="mt-1.5 text-[12px] text-[#1f2329]">
@@ -1127,22 +1137,16 @@ export function SheetSidePanel({
         {mode === "comments" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-1">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setCommentScope("all")}
-                  className={`rounded px-2 py-1 text-[11px] ${commentScope === "all" ? "bg-ui-accent-soft font-medium text-ui-accent" : "text-[#646a73] hover:bg-[#f2f3f5]"}`}
-                >
-                  {"全部"} ({activeSheetComments.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCommentScope("cell")}
-                  className={`rounded px-2 py-1 text-[11px] ${commentScope === "cell" ? "bg-ui-accent-soft font-medium text-ui-accent" : "text-[#646a73] hover:bg-[#f2f3f5]"}`}
-                >
-                  {focusAddr} ({focusedCellComments.length})
-                </button>
-              </div>
+              <SegmentedControl
+                label="评论范围"
+                semantics="filter"
+                value={commentScope}
+                onChange={setCommentScope}
+                options={[
+                  { value: "all", label: `全部 (${activeSheetComments.length})` },
+                  { value: "cell", label: `${focusAddr} (${focusedCellComments.length})` },
+                ]}
+              />
               <label className="flex cursor-pointer items-center gap-1 text-[11px] text-[#646a73]">
                 <input
                   className="size-3.5 shrink-0 accent-ui-accent"
@@ -1235,7 +1239,7 @@ export function SheetSidePanel({
                         </div>
                         <div className="flex shrink-0 items-center gap-0.5">
                           {canResolve && (
-                            <PanelIconButton
+                            <IconButton
                               type="button"
 
                               aria-label={cm.resolved ? "重新打开" : "标记已解决"}
@@ -1243,10 +1247,10 @@ export function SheetSidePanel({
                               onClick={() => void onToggleResolveComment(cm)}
                             >
                               {cm.resolved ? <RotateCcw size={18} /> : <Check size={18} />}
-                            </PanelIconButton>
+                            </IconButton>
                           )}
                           {canDelete && (
-                            <PanelIconButton
+                            <IconButton
                               danger
                               type="button"
 
@@ -1255,7 +1259,7 @@ export function SheetSidePanel({
                               onClick={() => void onDeleteComment(cm.id)}
                             >
                               <Trash2 size={18} />
-                            </PanelIconButton>
+                            </IconButton>
                           )}
                         </div>
                       </div>

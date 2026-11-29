@@ -1,0 +1,87 @@
+{
+  "repository": "https://github.com/ZSeven-W/jiange",
+  "commit": "5a25ef5d0cc5cfc72a0ac628f2199968b6c8e94c",
+  "baseline": "../ui/SOURCE.json",
+  "notes": [
+    "Extracted from the existing Folio working copy, including local changes. Original baseline is retained in @folio/ui SOURCE.json.",
+    "New Button/Input components and Tailwind conversions are local changes; editor toolbar styles remain in @folio/ui."
+  ],
+  "files": [
+    {
+      "path": "src/select.tsx",
+      "previousPath": "packages/ui/src/components/select.tsx"
+    },
+    {
+      "path": "src/icons.tsx",
+      "previousPath": "packages/ui/src/components/icons.tsx"
+    },
+    {
+      "path": "src/resource-icons.tsx",
+      "previousPath": "packages/ui/src/components/resource-icons.tsx"
+    },
+    {
+      "path": "src/utils.ts",
+      "previousPath": "packages/ui/src/lib/utils.ts"
+    },
+    {
+      "path": "src/animated-icon.tsx",
+      "previousPath": "packages/ui/src/components/ui/animated-icon.tsx"
+    },
+    {
+      "path": "src/confirm-dialog.tsx",
+      "previousPath": "packages/ui/src/components/ui/ask.tsx"
+    },
+    {
+      "path": "src/color-palette.tsx",
+      "previousPath": "packages/ui/src/components/ui/color-palette.tsx"
+    },
+    {
+      "path": "src/color-tool-icon.tsx",
+      "previousPath": "packages/ui/src/components/ui/color-tool-icon.tsx"
+    },
+    {
+      "path": "src/dialog.tsx",
+      "previousPath": "packages/ui/src/components/ui/dialog-motion.tsx"
+    },
+    {
+      "path": "src/drawer.tsx",
+      "previousPath": "packages/ui/src/components/ui/drawer-motion.tsx"
+    },
+    {
+      "path": "src/menu.tsx",
+      "previousPath": "packages/ui/src/components/ui/menu-motion.tsx"
+    },
+    {
+      "path": "src/menu-keyboard.ts",
+      "previousPath": "packages/ui/src/components/ui/menu-keyboard.ts"
+    },
+    {
+      "path": "src/icon-button.tsx",
+      "previousPath": "packages/ui/src/components/ui/panel-icon-button.tsx"
+    },
+    {
+      "path": "src/segmented-control.tsx",
+      "previousPath": "packages/ui/src/components/ui/segmented-control.tsx"
+    },
+    {
+      "path": "src/tooltip.tsx",
+      "previousPath": "packages/ui/src/components/ui/tooltip.tsx"
+    },
+    {
+      "path": "src/view-state.tsx",
+      "previousPath": "packages/ui/src/components/ui/view-state.tsx"
+    },
+    {
+      "path": "src/styles.ts",
+      "previousPath": "packages/ui/src/components/ui/control-styles.ts"
+    },
+    {
+      "path": "src/tokens.css",
+      "previousPath": "packages/ui/src/index.css (base tokens)"
+    },
+    {
+      "path": "src/theme.css",
+      "previousPath": "packages/ui/src/theme.css (shared theme and surfaces)"
+    }
+  ]
+}

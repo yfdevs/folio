@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { createRequire } from "node:module";
-import { ViewState } from "../packages/ui/src/components/ui/view-state";
+import { ViewState } from "@folio/components/view-state";
 import { ResourceTypeNotice } from "../packages/ui/src/pages/resource-type-notice";
 
 const require = createRequire(new URL("../packages/ui/package.json", import.meta.url));

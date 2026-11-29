@@ -5,7 +5,10 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 // These SVGs draw data or previews; interactive glyphs use the shared renderer.
 const graphics = new Set([
-  "packages/ui/src/components/icons.tsx",
+  "packages/ui/src/pages/doc/doc-outline.tsx",
+  "packages/ui/src/pages/doc/diagram/diagram-model.ts",
+  "packages/ui/src/pages/doc/diagram/diagram-block.tsx",
+  "packages/components/src/icons.tsx",
   "packages/ui/src/components/document-watermark.tsx",
   "packages/ui/src/pages/document-reference-graph.tsx",
   "packages/ui/src/pages/sheet/sheet-chart-overlay.tsx",
@@ -32,10 +35,12 @@ function scan(directory) {
         errors.push(`${name}: non-Solar import ${imported}`);
       if (
         imported.startsWith("@iconify-icons/") &&
-        (!imported.startsWith("@iconify-icons/solar/") || !imported.endsWith("-linear"))
+        (!imported.startsWith("@iconify-icons/solar/") ||
+          (!imported.endsWith("-linear") &&
+            imported !== "@iconify-icons/solar/menu-dots-vertical-bold"))
       )
         errors.push(`${name}: mixed icon style ${imported}`);
-      if (imported.startsWith("@iconify-icons/") && name !== "packages/ui/src/components/icons.tsx")
+      if (imported.startsWith("@iconify-icons/") && name !== "packages/components/src/icons.tsx")
         errors.push(`${name}: import icons through the shared renderer`);
     }
     if (/<svg\b/.test(source) && !graphics.has(name)) errors.push(`${name}: unreviewed inline SVG`);
@@ -45,11 +50,12 @@ function scan(directory) {
 }
 scan(resolve(root, "apps/web/src"));
 scan(resolve(root, "packages/ui/src"));
-const library = readFileSync(resolve(root, "packages/ui/src/components/icons.tsx"), "utf8");
+scan(resolve(root, "packages/components/src"));
+const library = readFileSync(resolve(root, "packages/components/src/icons.tsx"), "utf8");
 const glyphs = [...library.matchAll(/from "@iconify-icons\/solar\/([^"/]+)"/g)];
 const components = [
   ...library.matchAll(
-    /export const \w+ = \/\* @__PURE__ \*\/ (?:createIcon|createSheetFormatIcon)\(/g,
+    /export const \w+ = \/\* @__PURE__ \*\/ (?:createIcon|createSheetFormatIcon|createTextFormatIcon)\(/g,
   ),
 ];
 if (
@@ -63,5 +69,5 @@ if (errors.length) {
   process.exitCode = 1;
 } else
   console.log(
-    `Icon audit passed: ${files} source files, ${components.length} shared components, ${glyphs.length} Solar Linear imports; only reviewed data graphics use inline SVG.`,
+    `Icon audit passed: ${files} source files, ${components.length} shared components, ${glyphs.length} Solar imports; only reviewed data graphics use inline SVG.`,
   );

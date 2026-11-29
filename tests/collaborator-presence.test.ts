@@ -149,3 +149,29 @@ test("invalid coordinates do not replace the last valid selection", async () => 
       .toEqual([5, 3, undefined]);
   });
 });
+
+test("tabs sharing one user keep one avatar and use the latest active cursor without disconnecting each other", async () => {
+  await withPresence(async (connect) => {
+    const observer = await connect(1, "观察者");
+    const firstTab = await connect(42, "林晓");
+    const secondTab = await connect(42, "林晓");
+    await expect.poll(() => observer.users().filter((user) => user.userId === 42).length).toBe(1);
+    expect(observer.users()).toHaveLength(2);
+    firstTab.socket.send(
+      JSON.stringify({ type: "cursor", worksheetId: 1, row: 4, col: 2, editing: true }),
+    );
+    await expect.poll(() => observer.users().find((user) => user.userId === 42)?.row).toBe(4);
+    secondTab.socket.send(
+      JSON.stringify({ type: "cursor", worksheetId: 1, row: 8, col: 3, editing: false }),
+    );
+    await expect.poll(() => observer.users().find((user) => user.userId === 42)?.row).toBe(8);
+    expect(observer.users().filter((user) => user.userId === 42)).toHaveLength(1);
+    secondTab.socket.close();
+    await expect.poll(() => observer.users().find((user) => user.userId === 42)?.row).toBe(4);
+    expect(observer.users().find((user) => user.userId === 42)?.editing).toBe(true);
+    firstTab.socket.send(JSON.stringify({ type: "cursor", row: 6 }));
+    await expect.poll(() => observer.users().find((user) => user.userId === 42)?.row).toBe(6);
+    firstTab.socket.close();
+    await expect.poll(() => observer.users().map((user) => user.userId)).toEqual([1]);
+  });
+});

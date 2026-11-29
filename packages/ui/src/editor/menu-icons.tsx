@@ -44,7 +44,7 @@ import {
   Type,
   Volume2,
   Workflow,
-} from "../components/icons";
+} from "@folio/components/icons";
 import type { ReactNode } from "react";
 
 /** Slash-menu glyphs use the shared Solar Linear library. */

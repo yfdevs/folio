@@ -6,15 +6,19 @@ import { installWorkspaceTransport } from "./workspace-transport";
 import { Workspace } from "./workspace";
 import "./styles.css";
 
-const session = createWorkspaceSession(window);
-installWorkspaceTransport(window, session);
-installOfflineAutoSync();
-const client = new QueryClient({
-  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
-});
+async function startWorkspace() {
+  const session = await createWorkspaceSession(window);
+  installWorkspaceTransport(window, session);
+  installOfflineAutoSync();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+  });
 
-createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={client}>
-    <Workspace session={session} />
-  </QueryClientProvider>,
-);
+  createRoot(document.getElementById("root")!).render(
+    <QueryClientProvider client={client}>
+      <Workspace session={session} />
+    </QueryClientProvider>,
+  );
+}
+
+void startWorkspace();

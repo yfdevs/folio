@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, GitMerge, X } from "../../components/icons";
+import { AlertTriangle, Check, GitMerge, X } from "@folio/components/icons";
 import type { SheetCellConflict } from "../../lib/api";
 
 import { formatSheetCellAddress, formatSheetRect, type PendingMergeConflict } from "./sheet-collab";
@@ -48,7 +48,7 @@ export function SheetConflictBar({
               disabled={busy}
               data-merge-conflict-force
               onClick={() => onResolveMerge(true)}
-              className="inline-flex h-7 items-center gap-1 rounded bg-[#3370ff] px-2.5 text-[12px] font-medium text-white hover:bg-[#2860e1] disabled:opacity-50"
+              className="inline-flex h-7 items-center gap-1 rounded bg-ui-accent px-2.5 text-[12px] font-medium text-white hover:bg-[var(--app-primary-hover)] disabled:opacity-50"
             >
               <Check size={12} />
               {("强制覆盖合并")}
@@ -83,7 +83,7 @@ export function SheetConflictBar({
                   disabled={busy}
                   data-conflict-keep-all-mine
                   onClick={() => onResolveAllCells("mine")}
-                  className="h-6 rounded bg-[#3370ff] px-2 text-[11px] font-medium text-white hover:bg-[#2860e1] disabled:opacity-50"
+                  className="h-6 rounded bg-ui-accent px-2 text-[11px] font-medium text-white hover:bg-[var(--app-primary-hover)] disabled:opacity-50"
                 >
                   {("全部保留我的")}
                 </button>
@@ -144,7 +144,7 @@ export function SheetConflictBar({
                         </>
                       ) : (
                         <>
-                          {("我的版本")} <code className="rounded bg-[#eef3ff] px-1 text-[#1f2329]">{cf.attemptedRaw ?? "（空）"}</code>
+                          {("我的版本")} <code className="rounded bg-ui-accent-soft px-1 text-[#1f2329]">{cf.attemptedRaw ?? "（空）"}</code>
                           {" vs "}
                           {("对方版本")} <code className="rounded bg-amber-100/70 px-1 text-[#1f2329]">{cf.currentRaw || "（空）"}</code>
                         </>
@@ -158,7 +158,7 @@ export function SheetConflictBar({
                         disabled={busy}
                         data-conflict-write-anchor={addr}
                         onClick={() => onResolveCell(cf, "anchor")}
-                        className="h-6 rounded bg-[#3370ff] px-2 text-[11px] font-medium text-white hover:bg-[#2860e1] disabled:opacity-50"
+                        className="h-6 rounded bg-ui-accent px-2 text-[11px] font-medium text-white hover:bg-[var(--app-primary-hover)] disabled:opacity-50"
                       >
                         {("写入合并主格")}
                       </button>
@@ -168,7 +168,7 @@ export function SheetConflictBar({
                         disabled={busy}
                         data-conflict-keep-mine={addr}
                         onClick={() => onResolveCell(cf, "mine")}
-                        className="h-6 rounded bg-[#3370ff] px-2 text-[11px] font-medium text-white hover:bg-[#2860e1] disabled:opacity-50"
+                        className="h-6 rounded bg-ui-accent px-2 text-[11px] font-medium text-white hover:bg-[var(--app-primary-hover)] disabled:opacity-50"
                       >
                         {("保留我的")}
                       </button>

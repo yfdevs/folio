@@ -1,14 +1,14 @@
-import { DialogSurface } from "../../components/ui/dialog-motion";
+import { DialogSurface } from "@folio/components/dialog";
 import {
   inputControl,
   formButton,
   primaryButton,
   secondaryButton,
   subtleButton,
-} from "../../components/ui/control-styles";
+} from "@folio/components/styles";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDownAZ, ArrowUpAZ, Check, Search, X } from "../../components/icons";
+import { ArrowDownAZ, ArrowUpAZ, Check, Search, X } from "@folio/components/icons";
 import type { SheetColumnFilter, SheetFilterConfig, SheetWorksheet } from "../../lib/api";
 
 import {
@@ -268,7 +268,7 @@ export function SheetColumnFilterPopover({
               onSort(true);
               onClose();
             }}
-            className="flex h-7 items-center justify-center gap-1 rounded border border-[#dee0e3] bg-white text-[11.5px] text-[#4b5058] hover:border-[#1677ff] hover:bg-[#f5f8ff] hover:text-[#1677ff]"
+            className="flex h-7 items-center justify-center gap-1 rounded border border-[#dee0e3] bg-white text-[11.5px] text-[#4b5058] hover:border-ui-accent hover:bg-ui-accent-soft hover:text-ui-accent"
           >
             <ArrowUpAZ size={13} />
             <span>{"升序 A→Z"}</span>
@@ -280,7 +280,7 @@ export function SheetColumnFilterPopover({
               onSort(false);
               onClose();
             }}
-            className="flex h-7 items-center justify-center gap-1 rounded border border-[#dee0e3] bg-white text-[11.5px] text-[#4b5058] hover:border-[#1677ff] hover:bg-[#f5f8ff] hover:text-[#1677ff]"
+            className="flex h-7 items-center justify-center gap-1 rounded border border-[#dee0e3] bg-white text-[11.5px] text-[#4b5058] hover:border-ui-accent hover:bg-ui-accent-soft hover:text-ui-accent"
           >
             <ArrowDownAZ size={13} />
             <span>{"降序 Z→A"}</span>
@@ -322,7 +322,7 @@ export function SheetColumnFilterPopover({
             type="button"
             data-sheet-col-filter-select-all
             onClick={selectAllVisible}
-            className="font-medium text-[#1677ff] hover:underline"
+            className="font-medium text-ui-accent hover:underline"
           >
             {"全选"}
           </button>
@@ -364,7 +364,7 @@ export function SheetColumnFilterPopover({
                   <span
                     className={`grid size-3.5 shrink-0 place-items-center rounded border transition-colors ${
                       checked
-                        ? "border-[#1677ff] bg-[#1677ff] text-white"
+                        ? "border-ui-accent bg-ui-accent text-white"
                         : "border-[#c9cdd4] bg-white text-transparent"
                     }`}
                   >

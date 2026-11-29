@@ -12,10 +12,10 @@ import {
   Plus,
   Rows3,
   Trash2,
-} from "../../components/icons";
-import { MenuPortal } from "../../components/ui/menu-motion";
-import { menuItem, menuPanel } from "../../components/ui/control-styles";
-import { navigateMenu } from "../../components/ui/menu-keyboard";
+} from "@folio/components/icons";
+import { MenuPortal } from "@folio/components/menu";
+import { menuItem, menuPanel } from "@folio/components/styles";
+import { navigateMenu } from "@folio/components/menu-keyboard";
 import type { SheetWorksheet } from "../../lib/api";
 import { formatCellDisplay, type EvaluatedSheetMap } from "./workbook-engine";
 

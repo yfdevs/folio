@@ -21,11 +21,21 @@ function broadcastPresence(room: Room) {
     if (client.readyState === WebSocket.OPEN) client.send(message);
 }
 
-export function installSyncConnections(wss: WebSocketServer, { rooms, getRoom }: RoomStore) {
+export function installSyncConnections(
+  wss: WebSocketServer,
+  { rooms, getRoom }: RoomStore,
+  assertAccessible: (room: string) => void = () => {},
+) {
   wss.on("connection", (ws, req) => {
     const id = new URL(req.url!, "http://localhost").searchParams.get("room") || "";
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id) || (rooms.size >= 100 && !rooms.has(id))) {
       ws.close(1008, "Invalid room or server full");
+      return;
+    }
+    try {
+      assertAccessible(id);
+    } catch {
+      ws.close(4004, "resource_deleted");
       return;
     }
     const room = getRoom(id);
@@ -33,6 +43,7 @@ export function installSyncConnections(wss: WebSocketServer, { rooms, getRoom }:
     ws.send(Y.encodeStateAsUpdate(room.doc));
     ws.on("message", (data, binary) => {
       try {
+        assertAccessible(id);
         if (binary) {
           Y.applyUpdate(room.doc, new Uint8Array(data as Buffer), ws);
           ws.send(JSON.stringify({ type: "saved" }));

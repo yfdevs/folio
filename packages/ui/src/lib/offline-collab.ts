@@ -1,3 +1,4 @@
+import type { SheetCellStyle } from "@folio/core/sheet";
 import {
   deleteOfflineCollabRecord,
   getOfflineCollabRecord,
@@ -42,6 +43,8 @@ export interface LoadedDocCollabReplica extends DocCollabReplica {
 }
 
 export interface QueueSheetOfflineCellInput {
+  style?: SheetCellStyle;
+  formatOnly?: boolean;
   worksheetId?: number;
   row: number;
   col: number;
@@ -318,7 +321,14 @@ function compactSheetEdits(
     const coord = cellCoordKey(wsId, edit.row, edit.col);
     const existing = byCoord.get(coord);
     if (!existing || edit.updatedAt >= existing.updatedAt) {
-      byCoord.set(coord, { ...edit, worksheetId: wsId });
+      const combined = { ...existing, ...edit, worksheetId: wsId,
+        ...(existing && edit.formatOnly ? { raw: existing.raw } : {}),
+        ...(existing?.style !== undefined && edit.style === undefined ? { style: existing.style } : {}),
+        ...(existing?.expectedRevision !== undefined ? { expectedRevision: existing.expectedRevision } : {}),
+      };
+      if (existing && !existing.formatOnly) delete combined.formatOnly;
+      else if (!edit.formatOnly) delete combined.formatOnly;
+      byCoord.set(coord, combined);
     }
   }
   return Array.from(byCoord.values()).sort(
@@ -355,6 +365,8 @@ export async function queueSheetOfflineCells(
     ...(edit.rowId !== undefined ? { rowId: edit.rowId } : {}),
     ...(edit.columnId !== undefined ? { columnId: edit.columnId } : {}),
     raw: edit.raw,
+    ...(edit.style !== undefined ? { style: structuredClone(edit.style) } : {}),
+    ...(edit.formatOnly ? { formatOnly: true } : {}),
     ...(edit.expectedRevision !== undefined ? { expectedRevision: edit.expectedRevision } : {}),
     updatedAt:
       typeof edit.updatedAt === "number" && Number.isFinite(edit.updatedAt)
@@ -595,7 +607,8 @@ export async function flushSheetOfflineCells(
         rowId: edit.rowId ?? edit.row,
         columnId: edit.columnId ?? edit.col,
         expectedRevision: edit.expectedRevision ?? delta.baseRevision,
-        raw: edit.raw,
+        ...(!edit.formatOnly ? { raw: edit.raw } : {}),
+        ...(edit.style !== undefined ? { style: edit.style } : {}),
         updatedAt: edit.updatedAt,
       })),
     };

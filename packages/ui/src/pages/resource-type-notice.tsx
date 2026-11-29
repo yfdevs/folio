@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { ViewState } from "../components/ui/view-state";
-import { formButton, primaryButton, secondaryButton } from "../components/ui/control-styles";
+import { ViewState } from "@folio/components/view-state";
+import { formButton, primaryButton, secondaryButton } from "@folio/components/styles";
 import { isKnownNodeKind, nodeHref } from "../lib/route";
 
 /** An unknown kind is never opened in an editor or interpreted as a document. */

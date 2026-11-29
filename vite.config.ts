@@ -1,6 +1,7 @@
 import { defineConfig } from "vite-plus";
 import { readFileSync } from "node:fs";
 const customizedUi = new Set([
+  "pages/resource-references-button.tsx",
   "pages/sheet/sheet-selection-stats-bar.tsx",
   "pages/resource-type-notice.tsx",
   "pages/sheet/sheet-column-filter.tsx",
@@ -9,9 +10,7 @@ const customizedUi = new Set([
   "pages/sheet/sheet-formula-bar-autocomplete.tsx",
   "pages/sheet/sheet-chart-overlay.tsx",
   "pages/sheet/sheet-gpu-layer.tsx",
-  "components/select.tsx",
   "components/brand.tsx",
-  "components/resource-icons.tsx",
   "pages/sheet/sheet-analytics-panels.tsx",
   "pages/sheet/sheet-panels.tsx",
   "pages/sheet/sheet-history-panel.tsx",
@@ -21,7 +20,6 @@ const customizedUi = new Set([
   "components/share-dialog.tsx",
   "components/share-permissions.tsx",
   "components/share-link-controls.tsx",
-  "components/ui/ask.tsx",
 ]);
 const upstreamManifest = JSON.parse(
   readFileSync(new URL("./packages/ui/SOURCE.json", import.meta.url), "utf8"),

@@ -36,10 +36,16 @@ src/
 
 房间文档存储在 `DATA_DIR` 指定目录，默认使用仓库根目录 `data/`。更新先写临时文件，再原子替换房间 `.bin` 文件，完成后广播。新房间初始化为空白工作簿；示例属于本地数据，不参与编译或默认初始化。已有快照直接读取，旧格式通过兼容转换读取。
 
-不要直接往数据目录放任意 JSON，房间文件采用 Yjs 二进制更新格式。本机示例房间为 `examples`，对应 `data/examples.bin`；可以通过 UI / API 编辑后由服务端持久化。
+房间文件采用 Yjs 二进制更新格式，不能用普通 JSON 替代。本机示例使用独立的 `sample-*-v2` 房间，表格文件为 `sample-*-v2.bin`，文档文件为 `doc.sample-*-v2.bin`；示例清单与打开方式统一维护在根 [README](../../README.md#数据与兼容)。这些文件可以通过 UI / API 编辑后由服务端持久化。
 
 ## 开发与验证
 
 根目录运行 `pnpm dev` 同时启动前后端；`pnpm verify` 执行构建、检查和测试。构建后 `pnpm start` 同时提供前端资源与 API。`PORT` 默认为 3001。
 
 接口重构必须保留 URL、请求头、WebSocket 消息、版本检查与幂等回执语义。测试使用临时数据目录，不能依赖或修改本地 `data/`。完整约定见 [架构规范](../../docs/architecture.md)。
+
+## 云文档协议
+
+`documents/api.ts` 负责云文档协议。`GET /api/documents/{room}` 返回文档元信息，`/api/documents/{room}/ws` 传输 Yjs 二进制更新，并以 `saved` 确认落盘，JSON 消息传输在线成员和 awareness。文档内部存储键为 `doc.{room}`，历史为 `doc-history.{room}`；带点号的内部键与旧 room 协议分离。新文档仅初始化空白段落。
+
+`GET /api/documents/{room}/versions` 列出最多 30 个版本，`POST` 接受 `{ name }` 创建版本；`POST /api/documents/{room}/versions/{versionId}/restore` 恢复标题和正文，操作前自动备份当前内容，并向在线编辑器广播。历史文件单独保存，避免版本快照递归包含自身。评论独立保留。此协议与现有表格一样仅面向可信网络，没有账号鉴权。

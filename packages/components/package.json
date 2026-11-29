@@ -1,0 +1,51 @@
+{
+  "name": "@folio/components",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./base.css": "./src/base.css",
+    "./theme.css": "./src/theme.css",
+    "./animated-icon": "./src/animated-icon.tsx",
+    "./confirm-dialog": "./src/confirm-dialog.tsx",
+    "./color-palette": "./src/color-palette.tsx",
+    "./color-tool-icon": "./src/color-tool-icon.tsx",
+    "./dialog": "./src/dialog.tsx",
+    "./drawer": "./src/drawer.tsx",
+    "./menu": "./src/menu.tsx",
+    "./menu-keyboard": "./src/menu-keyboard.ts",
+    "./icon-button": "./src/icon-button.tsx",
+    "./segmented-control": "./src/segmented-control.tsx",
+    "./tooltip": "./src/tooltip.tsx",
+    "./view-state": "./src/view-state.tsx",
+    "./styles": "./src/styles.ts",
+    "./select": "./src/select.tsx",
+    "./icons": "./src/icons.tsx",
+    "./resource-icons": "./src/resource-icons.tsx",
+    "./utils": "./src/utils.ts",
+    "./button": "./src/button.tsx",
+    "./input": "./src/input.tsx"
+  },
+  "scripts": {
+    "typecheck": "vp exec tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@iconify-icons/solar": "^2.0.8",
+    "@iconify/react": "^6.0.4",
+    "@radix-ui/colors": "^3.0.0",
+    "clsx": "^2.1.1",
+    "motion": "^14.14.0",
+    "tailwind-merge": "^3.7.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

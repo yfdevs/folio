@@ -1,104 +1,5 @@
-@import "tailwindcss";
+@import "@folio/components/base.css";
 @import "./fonts.css";
-
-@custom-variant dark (&:is(.dark *));
-
-/*
- * Theme tokens. Values come from the OpenPencil design variables in
- * design/vars.json (exported to design/tokens/op-variables.css) and are mapped
- * onto the shadcn/ui variable names so every component picks them up.
- */
-:root {
-  --radius: 8px;
-  /* design variables */
-  --app-primary: #1456f0;
-  --app-primary-hover: #0f4ad1;
-  --app-primary-subtle: #e1eaff;
-  --app-text: #1f2329;
-  --app-text-secondary: #646a73;
-  --app-text-tertiary: #8f959e;
-  --app-border: #dee0e3;
-  --app-sidebar: #f5f6f7;
-  --app-hover: #ebeced;
-  --app-canvas: #ffffff;
-  --app-peer-1: #f54a45;
-  --app-peer-2: #00b42a;
-  --app-peer-3: #ff8800;
-  /* shadcn semantic names */
-  --background: var(--app-canvas);
-  --foreground: var(--app-text);
-  --card: var(--app-canvas);
-  --card-foreground: var(--app-text);
-  --primary: var(--app-primary);
-  --primary-foreground: #ffffff;
-  --secondary: var(--app-sidebar);
-  --secondary-foreground: var(--app-text);
-  --muted: var(--app-sidebar);
-  --muted-foreground: var(--app-text-secondary);
-  --accent: var(--app-primary-subtle);
-  --accent-foreground: var(--app-primary);
-  --destructive: #f54a45;
-  --border: var(--app-border);
-  --input: var(--app-border);
-  --ring: var(--app-primary);
-  --sidebar: var(--app-sidebar);
-  --hover: var(--app-hover);
-  --subtle: var(--app-text-tertiary);
-  --surface: #ffffff;
-  --sel-row: #edf2ff;
-  --sel-cursor: #dce7ff;
-}
-
-.dark {
-  --app-primary: #3370ff;
-  --app-primary-hover: #4c7dff;
-  --app-primary-subtle: #1d3461;
-  --app-text: #e8eaed;
-  --app-text-secondary: #a8adb3;
-  --app-text-tertiary: #6f7479;
-  --app-border: #3c4043;
-  --app-sidebar: #1a1c1f;
-  --app-hover: #2a2e31;
-  --app-canvas: #141619;
-  --surface: #23262a;
-  --sel-row: #1d2b47;
-  --sel-cursor: #243659;
-  --destructive: #f54a45;
-  color-scheme: dark;
-}
-
-@theme inline {
-  --font-sans: "Allo", "PingFang SC", "Noto Sans SC Variable", "Microsoft YaHei", system-ui, sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-primary: var(--primary);
-  --color-primary-hover: var(--app-primary-hover);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-sidebar: var(--sidebar);
-  --color-hover: var(--hover);
-  --color-subtle: var(--subtle);
-  --color-surface: var(--surface);
-  --color-sel-row: var(--sel-row);
-  --color-sel-cursor: var(--sel-cursor);
-  --color-peer-1: var(--app-peer-1);
-  --color-peer-2: var(--app-peer-2);
-  --color-peer-3: var(--app-peer-3);
-}
 
 @layer base {
   * { @apply border-border outline-ring/50; }
@@ -295,7 +196,7 @@
 
 /* Temporary location feedback after jumping to a person mentioned in the document. */
 [data-mention-located] {
-  outline: 2px solid #3370ff;
+  outline: 2px solid #4c6d3f;
   outline-offset: 2px;
 }
 
@@ -306,19 +207,8 @@
   background: rgba(51, 112, 255, 0.24);
   color: inherit;
 }
-.dark [data-editor] ::selection,
-.dark [data-editor]::selection {
-  background: rgba(76, 136, 255, 0.36);
-}
 
 /* 暗黑模式高亮块配色：深色低饱和底色 + 高对比正文，避免浅底白字 */
-.dark [data-callout-color="0"] { background: rgba(245, 158, 11, 0.14) !important; border-color: rgba(245, 158, 11, 0.36) !important; color: var(--foreground); }
-.dark [data-callout-color="1"] { background: rgba(59, 130, 246, 0.14) !important; border-color: rgba(59, 130, 246, 0.36) !important; color: var(--foreground); }
-.dark [data-callout-color="2"] { background: rgba(34, 197, 94, 0.14) !important; border-color: rgba(34, 197, 94, 0.36) !important; color: var(--foreground); }
-.dark [data-callout-color="3"] { background: rgba(148, 163, 184, 0.14) !important; border-color: rgba(148, 163, 184, 0.32) !important; color: var(--foreground); }
-.dark [data-callout-color="4"] { background: rgba(234, 179, 8, 0.14) !important; border-color: rgba(234, 179, 8, 0.36) !important; color: var(--foreground); }
-.dark [data-callout-color="5"] { background: rgba(168, 85, 247, 0.14) !important; border-color: rgba(168, 85, 247, 0.36) !important; color: var(--foreground); }
-.dark [data-callout-color="6"] { background: rgba(239, 68, 68, 0.14) !important; border-color: rgba(239, 68, 68, 0.36) !important; color: var(--foreground); }
 
 /* 移动端响应式基础：平滑横向滚动、安全视口与弹窗防溢出 */
 .mobile-scroll-x {
@@ -385,4 +275,11 @@
   [data-wiki-space-page] [data-wiki-main-pane] > div > div > header {
     padding-left: 12px;
   }
+}
+
+/* Keep the brush visible over nested cell controls while painting. */
+.sheet-format-painter,
+.sheet-format-painter [data-sheet-cell],
+.sheet-format-painter [data-sheet-cell] * {
+  cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2218%22%20height%3D%2218%22%20viewBox%3D%220%200%2024%2024%22%20color%3D%22%234c6d3f%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22M13.3195%2014.8391C11.6075%2013.9306%2010.1909%2012.5393%209.25124%2010.8467M7.00716%2014.7045C7.33718%2013.5548%208.09609%2012.3915%209.25124%2010.8467C9.91988%209.95253%2010.7081%209.02946%2011.5945%208.1212C15.2625%204.36303%2019.222%202.27882%2020.4383%203.46598C21.6547%204.65314%2019.6673%208.66213%2015.9994%2012.4203C15.1566%2013.2838%2014.2597%2014.0838%2013.3195%2014.8391C11.9326%2015.9282%2010.5811%2016.765%209.49333%2017.1633M7.00716%2014.7045C5.84049%2014.7045%203.6367%2014.8449%203.5313%2017.7962C3.47701%2019.3162%202.04853%2019.7092%202.2742%2020.5984C2.49988%2021.4877%209.88004%2022.1906%209.49333%2017.1633M7.00716%2014.7045C7.80716%2015.9045%209.15999%2016.9966%209.49333%2017.1633%22%2F%3E%3C%2Fsvg%3E") 2 16, crosshair !important;
 }

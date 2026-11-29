@@ -28,12 +28,19 @@ export function overlaySheetOfflineDelta(
       if (!rowId || !columnId) continue;
       const key = `${rowId}:${columnId}`;
       const prev = byKey.get(key);
-      if (prev && prev.raw === edit.raw) continue;
+      const raw = edit.formatOnly ? (prev?.raw ?? edit.raw) : edit.raw;
+      const style = edit.style ?? prev?.style ?? {};
+      if (
+        prev &&
+        prev.raw === raw &&
+        (edit.style === undefined || JSON.stringify(prev.style ?? {}) === JSON.stringify(style))
+      )
+        continue;
       byKey.set(key, {
         rowId,
         columnId,
-        raw: edit.raw,
-        style: prev?.style ?? {},
+        raw,
+        style,
         revision: prev?.revision ?? edit.expectedRevision ?? delta.baseRevision ?? 0,
       });
       wsChanged = true;

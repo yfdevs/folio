@@ -1,15 +1,15 @@
-import { DialogSurface } from "../../components/ui/dialog-motion";
+import { DialogSurface } from "@folio/components/dialog";
 import {
   subtleButton,
   formButton,
   inputControl,
   secondaryButton,
   primaryButton,
-} from "../../components/ui/control-styles";
+} from "@folio/components/styles";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Trash2, X } from "../../components/icons";
-import { Select } from "../../components/select";
+import { Trash2, X } from "@folio/components/icons";
+import { Select } from "@folio/components/select";
 import type { SheetCell, SheetSparkline, SheetSparklineType, SheetWorksheet } from "../../lib/api";
 
 import { selectionBounds, sheetAddress, type SheetSelection } from "./grid-model";
@@ -522,7 +522,7 @@ export function SheetSparklinePopover({
                 onClick={() => setColor(hex)}
                 className={`size-4 rounded-full border transition-transform ${
                   color === hex
-                    ? "scale-110 border-ui-border-strong ring-2 ring-[#3370ff]/30"
+                    ? "scale-110 border-ui-border-strong ring-2 ring-ui-accent/30"
                     : "border-[#dee0e3]"
                 }`}
                 style={{ backgroundColor: hex }}
@@ -543,7 +543,7 @@ export function SheetSparklinePopover({
                   onClick={() => setNegColor(hex)}
                   className={`size-4 rounded-full border transition-transform ${
                     negColor === hex
-                      ? "scale-110 border-ui-border-strong ring-2 ring-[#3370ff]/30"
+                      ? "scale-110 border-ui-border-strong ring-2 ring-ui-accent/30"
                       : "border-[#dee0e3]"
                   }`}
                   style={{ backgroundColor: hex }}

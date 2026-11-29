@@ -1,12 +1,12 @@
-import { DialogSurface } from "../../components/ui/dialog-motion";
+import { DialogSurface } from "@folio/components/dialog";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, CornerDownLeft, Loader2, Sparkles, Wand2, X } from "../../components/icons";
+import { Check, CornerDownLeft, Loader2, Sparkles, Wand2, X } from "@folio/components/icons";
 import type { SheetCell, SheetWorksheet } from "../../lib/api";
 import { aiErrorText } from "../../lib/ai";
 import { aiSuiteApi, type SheetAssistResponse } from "../../lib/ai-suite-api";
 
-import { cn } from "../../lib/utils";
+import { cn } from "@folio/components/utils";
 import type { EvaluatedSheetMap } from "./workbook-engine";
 
 export const SHEET_AI_PRESETS = [
@@ -206,7 +206,7 @@ export function SheetAiPopover({
       {/* Header */}
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <span className="grid size-6 place-items-center rounded-md bg-[#eef3ff] text-[#3370ff]">
+          <span className="grid size-6 place-items-center rounded-md bg-ui-accent-soft text-ui-accent">
             <Wand2 size={13} />
           </span>
           <span className="text-[13.5px] font-semibold text-[#1f2329]">{"表格 AI 助手"}</span>
@@ -240,13 +240,13 @@ export function SheetAiPopover({
           data-sheet-ai-input
           onChange={(e) => setPrompt(e.target.value)}
           placeholder={"输入公式或数据分析需求，如：按部门求和"}
-          className="h-8 min-w-0 flex-1 rounded-md border border-[#dee0e3] bg-[#f7f8fa] px-2.5 text-[12.5px] outline-none focus:border-[#3370ff] focus:bg-white"
+          className="h-8 min-w-0 flex-1 rounded-md border border-[#dee0e3] bg-[#f7f8fa] px-2.5 text-[12.5px] outline-none focus:border-ui-accent focus:bg-white"
         />
         <button
           type="submit"
           disabled={busy || !prompt.trim()}
           data-sheet-ai-submit
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-[#3370ff] px-3 text-[12px] font-medium text-white transition-colors hover:bg-[#245bdb] disabled:cursor-not-allowed disabled:opacity-45"
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-ui-accent px-3 text-[12px] font-medium text-white transition-colors hover:bg-[var(--app-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
         >
           {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
           <span>{busy ? "生成中…" : "生成公式"}</span>
@@ -262,7 +262,7 @@ export function SheetAiPopover({
             disabled={busy}
             data-sheet-ai-preset={preset}
             onClick={() => void runAssist(preset)}
-            className="inline-flex h-6 items-center rounded-full border border-[#dee0e3] bg-[#f7f8fa] px-2.5 text-[11.5px] text-[#4b5058] transition-colors hover:border-[#3370ff] hover:bg-[#eef3ff] hover:text-[#3370ff] disabled:opacity-45"
+            className="inline-flex h-6 items-center rounded-full border border-[#dee0e3] bg-[#f7f8fa] px-2.5 text-[11.5px] text-[#4b5058] transition-colors hover:border-ui-accent hover:bg-ui-accent-soft hover:text-ui-accent disabled:opacity-45"
           >
             {preset}
           </button>
@@ -291,7 +291,7 @@ export function SheetAiPopover({
               className={cn(
                 "rounded-full px-2 py-0.5 text-[10.5px] font-medium",
                 result.mode === "llm"
-                  ? "bg-[#eef3ff] text-[#3370ff]"
+                  ? "bg-ui-accent-soft text-ui-accent"
                   : "bg-[#f2f3f5] text-[#646a73]",
               )}
             >
@@ -320,7 +320,7 @@ export function SheetAiPopover({
                   disabled={!canEdit || applying}
                   data-sheet-ai-apply
                   onClick={() => void handleApply()}
-                  className="inline-flex h-7 items-center gap-1 rounded bg-[#3370ff] px-2.5 text-[12px] font-medium text-white transition-colors hover:bg-[#245bdb] disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex h-7 items-center gap-1 rounded bg-ui-accent px-2.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--app-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {applied ? <Check size={13} /> : <CornerDownLeft size={13} />}
                   <span>{"填入当前单元格"}</span>

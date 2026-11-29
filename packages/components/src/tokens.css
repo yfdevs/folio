@@ -1,0 +1,80 @@
+/*
+ * Theme tokens. Values come from the OpenPencil design variables in
+ * design/vars.json (exported to design/tokens/op-variables.css) and are mapped
+ * onto the shadcn/ui variable names so every component picks them up.
+ */
+:root {
+  color-scheme: light;
+  --radius: 8px;
+  /* design variables */
+  --app-primary: #4c6d3f;
+  --app-primary-hover: #426035;
+  --app-primary-subtle: #eef4e8;
+  --app-text: #1f2329;
+  --app-text-secondary: #646a73;
+  --app-text-tertiary: #8f959e;
+  --app-border: #dee0e3;
+  --app-sidebar: #f5f6f7;
+  --app-hover: #ebeced;
+  --app-canvas: #ffffff;
+  --app-peer-1: #f54a45;
+  --app-peer-2: #00b42a;
+  --app-peer-3: #ff8800;
+  /* shadcn semantic names */
+  --background: var(--app-canvas);
+  --foreground: var(--app-text);
+  --card: var(--app-canvas);
+  --card-foreground: var(--app-text);
+  --primary: var(--app-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--app-sidebar);
+  --secondary-foreground: var(--app-text);
+  --muted: var(--app-sidebar);
+  --muted-foreground: var(--app-text-secondary);
+  --accent: var(--app-primary-subtle);
+  --accent-foreground: var(--app-primary);
+  --destructive: #f54a45;
+  --border: var(--app-border);
+  --input: var(--app-border);
+  --ring: var(--app-primary);
+  --sidebar: var(--app-sidebar);
+  --hover: var(--app-hover);
+  --subtle: var(--app-text-tertiary);
+  --surface: #ffffff;
+  --sel-row: #eef4e8;
+  --sel-cursor: #dbe8d0;
+}
+
+@theme inline {
+  --font-sans:
+    "Allo", "PingFang SC", "Noto Sans SC Variable", "Microsoft YaHei", system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--app-primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-hover: var(--hover);
+  --color-subtle: var(--subtle);
+  --color-surface: var(--surface);
+  --color-sel-row: var(--sel-row);
+  --color-sel-cursor: var(--sel-cursor);
+  --color-peer-1: var(--app-peer-1);
+  --color-peer-2: var(--app-peer-2);
+  --color-peer-3: var(--app-peer-3);
+}

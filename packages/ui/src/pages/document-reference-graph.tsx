@@ -1,9 +1,9 @@
-import { formButton, secondaryButton } from "../components/ui/control-styles";
-import { ViewState } from "../components/ui/view-state";
-import { Database, FileSpreadsheet, FileText, Presentation, ClipboardList, Network as BoardIcon } from "../components/icons";
+import { formButton, secondaryButton } from "@folio/components/styles";
+import { ViewState } from "@folio/components/view-state";
+import { Database, FileSpreadsheet, FileText, Presentation, ClipboardList, Network as BoardIcon } from "@folio/components/icons";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Maximize2, Minus, Network, Plus, Search, X } from "../components/icons";
+import { ArrowLeft, ExternalLink, Maximize2, Minus, Network, Plus, Search, X } from "@folio/components/icons";
 import { navigateDocumentHash } from "../editor/block-handle";
 
 import { referenceKindMeta, referenceNodeHref, type DocumentReferenceItem, type DocumentReferences } from "./document-references";

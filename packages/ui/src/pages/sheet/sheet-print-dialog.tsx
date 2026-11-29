@@ -1,11 +1,11 @@
-import { DialogBackdrop, DialogSurface } from "../../components/ui/dialog-motion";
-import { subtleButton, formButton, secondaryButton } from "../../components/ui/control-styles";
+import { DialogBackdrop, DialogSurface } from "@folio/components/dialog";
+import { subtleButton, formButton, secondaryButton } from "@folio/components/styles";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { FileDown, Printer, RotateCcw, X } from "../../components/icons";
+import { FileDown, Printer, RotateCcw, X } from "@folio/components/icons";
 import type { SheetCellStyle, SheetWorksheet } from "../../lib/api";
 
-import { Select } from "../../components/select";
+import { Select } from "@folio/components/select";
 import {
   buildMergeLookup,
   buildWorksheetGridMap,

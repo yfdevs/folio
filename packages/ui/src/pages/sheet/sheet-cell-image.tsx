@@ -1,16 +1,16 @@
-import { DialogSurface, DialogBackdrop } from "../../components/ui/dialog-motion";
+import { DialogSurface, DialogBackdrop } from "@folio/components/dialog";
 import {
   subtleButton,
   formButton,
   inputControl,
   secondaryButton,
   primaryButton,
-} from "../../components/ui/control-styles";
+} from "@folio/components/styles";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { isSafeSheetImageUrl } from "@zseven-w/sheet-sdk/formula-functions";
-import { ExternalLink, Image as ImageIcon, Upload, X } from "../../components/icons";
-import { Select } from "../../components/select";
+import { ExternalLink, Image as ImageIcon, Upload, X } from "@folio/components/icons";
+import { Select } from "@folio/components/select";
 import { ApiError, driveApi } from "../../lib/api";
 
 function escapeFormulaString(value: string): string {

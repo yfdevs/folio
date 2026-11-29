@@ -1,3 +1,4 @@
+import type { SheetCellStyle } from "@folio/core/sheet";
 /**
  * Zero-dependency IndexedDB offline persistence layer (`jiange-offline-v1`)
  * with transparent in-memory fallback when IndexedDB is unavailable
@@ -85,6 +86,8 @@ export interface DocCollabReplica {
 }
 
 export interface SheetOfflineCellEdit {
+  style?: SheetCellStyle;
+  formatOnly?: boolean;
   worksheetId?: number;
   row: number;
   col: number;

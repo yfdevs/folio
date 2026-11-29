@@ -4,6 +4,8 @@
 
 ```text
 web ──> ui ──> core ──> sheet-sdk / yjs
+ │       │
+ └───────┴──> components ──> React / Motion / Tailwind
 server ──────> core
 外部程序 ──> client ──> HTTP API v1
 ```
@@ -12,7 +14,7 @@ server ──────> core
 
 ## 应用边界
 
-浏览器 `main.tsx` 只组合启动。`workspace-session.ts` 解析房间链接并恢复访客身份；`workspace-transport.ts` 注入房间请求头和 WebSocket 参数；`workspace.tsx` 管理名称输入与工作台展示。网络适配在首次请求前安装一次，后续请求读取当前名称。UI 的 JSON 请求共用 `lib/http.ts`，保留统一的错误类身份、状态码和错误详情；历史接口在调用时增加自身协议头。
+浏览器 `main.tsx` 只组合启动。`workspace-session.ts` 解析房间链接并恢复访客身份；`workspace-transport.ts` 注入房间请求头和 WebSocket 参数；`workspace.tsx` 管理名称输入与工作台展示。访客 ID 持久保存在同源 localStorage，首次初始化迁移旧的 sessionStorage ID；支持 Web Locks 时串行化多标签首次创建。每个标签保留独立 WebSocket 连接，服务端按用户去重头像并选用最近活动连接的光标，关闭一个标签不会移除其他标签的在线状态。网络适配在首次请求前安装一次，后续请求读取当前名称。UI 的 JSON 请求共用 `lib/http.ts`，保留统一的错误类身份、状态码和错误详情；历史接口在调用时增加自身协议头。
 
 服务端 `index.ts` 只解析启动环境、监听端口和处理退出信号；`app.ts` 创建 Express 应用并挂载 `routes/` 与 `middleware/`；`server.ts` 负责组合 HTTP / WebSocket 并提供统一关闭方法。`workspace/` 聚合接口、快照迁移、元数据、身份校验和行列引用变换；`http/` 聚合响应及请求体处理，`collaboration/` 聚合持久化与两种同步协议。`collaboration/rooms.ts` 负责 Y.Doc 生命周期、原子文件替换及广播；`collaboration/sync.ts` 保留旧 `/sync` 协议；`http/static.ts` 提供静态文件和 SPA 回退。`workspace/cells.ts` 承接单元格批次、幂等回执、冲突与编辑历史，HTTP 层只适配请求和响应。工作簿 API 的业务提交仍通过统一保存路径完成，避免两个 API 各自修改版本和广播。
 
@@ -40,7 +42,7 @@ server ──────> core
 
 页面、面板与图层的加载 / 失败 / 空状态共用 `ViewState`，按布局传参，避免再分别维护 spinner、居中容器和动效。错误状态必须先于缺少数据的兜底加载判断，避免请求失败后永久停留在 loading。
 
-静态布局、间距、尺寸和交互状态优先使用 Tailwind。主题 token 保持在 `theme.css`，公共控件样式复用 `components/ui/control-styles.ts`，弹窗与菜单复用公共 Surface / Portal。网格坐标、行高列宽、用户颜色和图表位置等运行时值使用 inline style；不能用动态拼接的 Tailwind 类替代，因为扫描器不能保证生成它们。
+静态布局、间距、尺寸和交互状态优先使用 Tailwind。主题 token 保持在 `theme.css`，公共控件样式复用 `@folio/components/styles`，弹窗与菜单复用公共 Surface / Portal。网格坐标、行高列宽、用户颜色和图表位置等运行时值使用 inline style；不能用动态拼接的 Tailwind 类替代，因为扫描器不能保证生成它们。
 
 图表拖动以请求身份追踪待保存位置，确认响应与快照均到位后才清除本地位置；失败回退，取消不提交，旧响应和旧快照不能覆盖较新版本。指针位移按网格缩放换算。
 
@@ -63,3 +65,45 @@ server ──────> core
 ## 后续治理顺序
 
 当前仍有大型表格页面、工具栏、面板和工作簿 API。继续治理时优先拆分独立状态及生命周期，再拆分业务用例和路由；每次保持协议不变并增加对应回归用例。避免全量目录搬迁、无验证的死代码删除和以文件行数为目标的拆分。
+
+## 云文档模块
+
+`@folio/ui/doc` 按需加载文档编辑器，避免表格入口加载 Tiptap。正文位于 Y.XmlFragment `document-body`，标题使用 Y.Text `document-title`，讨论位于 `document-comments`；编辑、撤销与远程光标由 Tiptap 的 Yjs 插件维护。文档会话的网络与 IndexedDB 生命周期在页面卸载时统一结束。离线缓存按访客和 room 隔离，未同步草稿不能参与自动淘汰；服务器确认落盘后才能显示已保存。
+
+`server/documents/api.ts` 负责文档协议、初始化和版本检查点，复用 room store 的持久化路径。内部内容键 `doc.{room}` 与历史键 `doc-history.{room}` 不与表格 room 混用。检查点仅复制标题和正文，保留富文本属性，不递归复制版本；恢复前自动备份，通过既有广播通知所有文档客户端。
+
+文件转换调用 Jiange SDK 的纯 HTML / Markdown / DOCX 接口，避免为转换临时构造协作文档。编辑器的任务和内嵌图片属性通过 `doc-format-blocks.ts` 适配；格式损失向用户提示。所有 JSON 请求仍经 `lib/http.ts`。新增文档菜单和弹窗纳入浮层与图标审计。
+
+`pages/doc/diagram/` 提供思维导图与流程图。`diagram` 节点包含独立的 `diagramTopic` 子节点，主题文字进入 Yjs 文本，属性逐主题更新；不把整张图覆盖成一个 JSON 属性。`diagram-document.ts` 通过编辑器事务修改主题、分支与层级，保护根节点与循环关系；并发删除父主题后存活的子主题可在根下重新显示，避免隐藏仍有效的协作内容。版本检查点复制整个文档 fragment，天然包含图块及主题，不另建旁路存储。
+
+布局与 SVG 输出在 `diagram-model.ts`，视图和交互在 `diagram-block.tsx`，HTML / Markdown / Word 图块适配在 `diagram-format.ts`，XMind 转换在 `diagram-io.ts`。SVG 是经过审计的数据图形，动作图标继续使用公共 Solar 入口。Word 的 PNG 栅格化仅用于文件导出，编辑画布使用 SVG 与 DOM。
+
+## 工作台导航与文档交互
+
+`@folio/ui/workbench` 提供共同的首页、资源侧栏与资源索引纯函数；`apps/web/src/workspace.tsx` 持有访客隔离的索引、收藏和导航。索引以资源类型与 room 共同定位，避免文档和表格互相覆盖；编辑器通过标题回调更新名称，正文和保存状态仍由各自会话维护。索引为当前浏览器的资源入口，不替代服务端权限或团队资源目录。直接资源链接保留原格式；无资源链接时默认进入首页，不初始化工作簿。
+
+`doc-outline.tsx` 监听正文自身滚动与尺寸变化，根据现存标题位置更新阅读状态；点击章节只滚动正文，不设置编辑选区。目录连续路径由 `doc-outline-path.ts` 按标题层级计算，圆角弯折与累计弧长共用同一模型；Motion 只动画累计距离，圆点沿曲线行进，已读轨迹同步绘制，不逐帧更新 React 状态。悬停仅预览位置，不改变正文阅读定位；减少动态效果时直接定位。`diagram-templates.ts` 处理模板与缩进大纲解析；大纲应用对已有主题逐节点更新并保留 ID，新增与删除进入单个编辑事务。备注、优先级和完成标记保存在主题属性中，随正文版本和 HTML / Markdown 可编辑数据一起保留。
+
+`@folio/components/segmented-control` 统一紧凑分类切换，按使用场景区分过滤按钮和 tabs 语义；每个实例隔离 Motion 布局动画，保留面板 ID、键盘焦点和禁用项约束。`animated-icon.tsx` 只监听最近的交互控件，不替换 Solar 路径。Doc 文字与 Sheet 单元格使用本地图标的语义分段；悬停和键盘焦点共同决定动画生命周期，移开从当前姿态平滑归位，快速重入中断旧动画并继续，卸载或减少动态效果时立即复位。动画只更新 Motion 值，不逐帧更新 React 状态，也不在后台循环。
+
+`SidebarVisibilityContext` 将侧栏可见状态传给共享 ResourceHeader：本人头像的显隐与 Motion 生命周期在 Header 内处理，Doc 与 Sheet 只提供各自身份与操作。新建菜单集中于 workbench/new-resource-menu.tsx，沿用公共 MenuPortal、样式与键盘导航。开发服务的 transformIndexHtml 与生产静态服务按请求参数在 head 输出对应 PNG favicon，Workspace 在类型变化时更新链接；PNG 由对应本地 SVG 渲染。
+
+## 资源所有权与全局回收站
+
+`server/resources/api.ts` 在私有 `.resources.json` 中原子保存资源类型、room、所有者 ID、所有者凭证哈希与删除时间。新资源先经 POST /api/resources 注册，服务端生成 256 位管理凭证，仅创建端收到明文并在访客隔离的本地存储中保存；共享 Y.Doc、分享链接和普通状态响应不含凭证。删除及恢复按凭证校验，不能通过伪造用户 ID 获取所有者权限。旧房间没有可信所有权记录时保持可访问但禁止认领和管理。
+
+全局删除为可恢复的移至回收站，保留正文与版本；读取、写入、公开 API、Doc WebSocket、Sheet presence 和旧 /sync 都检查删除状态。删除确认落盘后关闭在线连接，客户端显示已删除状态并停止重连；恢复只能由所有者执行。浏览器本地缓存不作为访问授权依据，但已下载副本无法远程销毁。
+
+模板数据分别归属 workbook-templates.ts 和 doc-templates.ts，公共选择器不依赖任何编辑器。表格预览使用同一份数据与公式引擎，Doc 预览读取模板节点结构；应用前检查实时空白状态，不把示例内容写入默认新房间。
+
+Doc 评论与版本历史复用 Drawer，Presence 宿主持续挂载以保留退出内容；固定统一宽度，提供遮罩、Esc、焦点恢复与减少动态效果支持。版本请求期间显示共享加载态，失败保留重试，不把加载或失败显示为空列表。
+
+## 基础组件包
+
+`@folio/components` 是无业务依赖的公共组件包，`@folio/ui` 和 `apps/web` 通过显式 exports 使用，禁止跨包深引 `src/`。组件包不依赖 core、UI 页面、工作台、HTTP 或编辑器 SDK。文件用 kebab-case、组件用 PascalCase，公共属性类型用组件名 Props。Drawer、IconButton、ConfirmDialogHost 替代含实现或场景后缀的旧名；旧 UI 公共 dialogs / view-state 入口集中在 public-components.ts 保持兼容。完整清单及使用示例见 [组件包](../packages/components/README.md)。
+
+组件静态样式以 Tailwind 为主；公共 tokens 与浮层角色规则归 components，编辑器工具栏及打印 / 网格规则归 ui。SegmentedControl、AnimatedIcon 的静态布局已转为 Tailwind，既有 ui-segmented 标记保留给工作台局部覆盖。base.css 的 @source 显式注册组件源码，ui 样式按原顺序组合 base / fonts / 页面规则 / theme，避免工作区扫描丢失样式。
+
+侧栏底部 `workbench/user-menu.tsx` 负责用户区和更多菜单，回收站入口集中在这里；复用公共 MenuPortal、菜单尺寸与键盘导航，支持外部点击、Esc、焦点恢复，并在侧栏收起时关闭。资源所有权与回收站恢复逻辑仍在工作台和应用层。
+
+侧栏开关置于 Workbench 根层，避免被侧栏的 inert 或内容区 overflow 裁切，按展开状态同步移动到侧栏内侧或内容区左上角；移动端关闭入口保留在焦点约束内。用户菜单通过公共 MenuSurface 的 side / align 与实时锚点边界定位，依据最终内容尺寸计算，不按固定宽度估计弹层位置。

@@ -1,0 +1,163 @@
+@import "@radix-ui/colors/slate.css";
+@import "@radix-ui/colors/red.css";
+
+@theme {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
+}
+@utility rounded {
+  border-radius: var(--radius-md);
+}
+
+@theme inline {
+  --color-ui-panel: var(--slate-1);
+  --color-ui-canvas: var(--slate-2);
+  --color-ui-hover: var(--ui-hover);
+  --color-ui-pressed: var(--ui-pressed);
+  --color-ui-border: var(--slate-6);
+  --color-ui-border-strong: var(--slate-8);
+  --color-ui-text: var(--slate-12);
+  --color-ui-muted: var(--slate-11);
+  --color-ui-accent: #4c6d3f;
+  --color-ui-accent-strong: var(--ui-accent-strong);
+  --color-ui-accent-soft: var(--ui-accent-soft);
+  --color-ui-ring: #4c6d3f;
+  --color-ui-danger: var(--red-11);
+  --color-ui-danger-soft: var(--red-3);
+}
+
+:root {
+  --ui-hover: #f3f7ef;
+  --ui-pressed: #dbe8d0;
+  --ui-accent-soft: #eef4e8;
+  --ui-accent-strong: #36512b;
+  --app-primary: #4c6d3f;
+  --app-primary-hover: #426035;
+  --app-primary-active: #36512b;
+  --app-primary-subtle: #eef4e8;
+  --app-hover: #f3f7ef;
+}
+
+@layer base {
+  ::selection {
+    background: var(--ui-pressed);
+    color: var(--ui-accent-strong);
+  }
+  button,
+  [role="option"],
+  [role="menuitem"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@keyframes ui-tooltip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ui-tooltip {
+  animation: ui-tooltip-in 100ms ease-out;
+}
+
+/* Shared menu geometry; content-sized surfaces retain the existing theme and shadow. */
+.ui-menu {
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  color: rgb(0 0 0 / 88%);
+  font-size: 12px;
+  line-height: 18px;
+  box-shadow:
+    0 6px 16px 0 rgb(0 0 0 / 8%),
+    0 3px 6px -4px rgb(0 0 0 / 12%),
+    0 9px 28px 8px rgb(0 0 0 / 5%);
+}
+.ui-surface {
+  border-radius: 8px;
+  border: 0;
+  background: white;
+  color: rgb(0 0 0 / 88%);
+  box-shadow:
+    0 6px 16px 0 rgb(0 0 0 / 8%),
+    0 3px 6px -4px rgb(0 0 0 / 12%),
+    0 9px 28px 8px rgb(0 0 0 / 5%);
+}
+.ui-menu:is([role="menu"], [role="listbox"]) {
+  overflow-anchor: none;
+}
+.ui-menu :is([role^="menuitem"], [role="option"]) {
+  min-height: 28px;
+  flex-shrink: 0;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 12px 5px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  text-align: left;
+  color: rgb(0 0 0 / 88%);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.ui-menu :is([role^="menuitem"], [role="option"]) > svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.ui-menu :is([role^="menuitem"], [role="option"]) > span:not(.flex) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-menu :is([role^="menuitem"], [role="option"]) + :is([role^="menuitem"], [role="option"]) {
+  margin-block-start: 2px;
+}
+.ui-menu :is([role^="menuitem"], [role="option"]):is(:hover, :focus-visible) {
+  background: rgb(0 0 0 / 4%);
+  color: rgb(0 0 0 / 88%);
+}
+.ui-menu :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft) {
+  color: #4c6d3f;
+  background: #eef4e8;
+}
+.ui-menu
+  :is([aria-selected="true"], [aria-checked="true"], .bg-ui-accent-soft):is(
+    :hover,
+    :focus-visible,
+    :active
+  ) {
+  color: #4c6d3f;
+  background: #dbe8d0;
+}
+.ui-menu :is([role^="menuitem"], [role="option"]):disabled {
+  color: rgb(0 0 0 / 25%);
+  background: transparent;
+  opacity: 1;
+}
+.ui-menu [role="menuitem"].text-ui-danger:not(:disabled) {
+  color: #ff4d4f;
+}
+.ui-menu [role="menuitem"].text-ui-danger:not(:disabled):hover {
+  color: white;
+  background: #ff4d4f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-menu :is([role^="menuitem"], [role="option"]) {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-tooltip {
+    animation: none;
+  }
+}

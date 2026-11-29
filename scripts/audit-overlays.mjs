@@ -9,7 +9,10 @@ function list(dir) {
   }
 }
 list("packages/ui/src/pages/sheet");
+list("packages/ui/src/pages/doc");
 list("packages/ui/src/components");
+list("packages/components/src");
+list("packages/ui/src/workbench");
 const errors = [];
 let menus = 0,
   surfaces = 0;

@@ -2,7 +2,7 @@ import { useId, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { enterpriseApi, type WorkspaceSecurityPolicy } from "../lib/enterprise-api";
 
-import { cn } from "../lib/utils";
+import { cn } from "@folio/components/utils";
 
 export const DEFAULT_WATERMARK_OPACITY = 0.07;
 export const MIN_WATERMARK_OPACITY = 0.02;
@@ -191,7 +191,7 @@ function DocumentWatermarkOverlay({
       aria-hidden="true"
     >
       <svg
-        className="h-full w-full text-[#1f2329] dark:text-[#e8eaed]"
+        className="h-full w-full text-[#1f2329]"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>

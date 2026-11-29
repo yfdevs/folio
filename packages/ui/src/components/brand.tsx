@@ -1,5 +1,5 @@
-import { Grid2X2 } from "./icons";
-import { cn } from "../lib/utils";
+import { Grid2X2 } from "@folio/components/icons";
+import { cn } from "@folio/components/utils";
 import { initial } from "../lib/presence";
 
 export function Logo({
@@ -21,12 +21,12 @@ export function Logo({
       aria-label="Folio"
       className={cn("inline-flex shrink-0 items-center gap-2.5", className)}
     >
-      <Grid2X2 aria-hidden="true" className={cn("size-7 shrink-0 text-[#3370ff]", markClassName)} />
+      <Grid2X2 aria-hidden="true" className={cn("size-7 shrink-0 text-ui-accent", markClassName)} />
       {withText && (
         <span
           className={cn(
             "whitespace-nowrap text-[18px] font-semibold tracking-tight",
-            appearance === "light" ? "text-white" : "text-[#1f2329] dark:text-white",
+            appearance === "light" ? "text-white" : "text-[#1f2329]",
             wordmarkClassName,
           )}
         >
